@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Team keys - Royal Event Monitor</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 system-ui,Segoe UI,Arial,sans-serif;background:#f3f3f5;color:#1a1a1f}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0 0 12px}
+h2{font-size:17px;margin:0 0 8px}
+section{background:#fff;border:1px solid #c9c9d1;border-radius:3px;padding:12px;margin-bottom:14px}
+label{display:block;font-size:14px;margin:8px 0 3px}
+input{font:inherit;width:100%;padding:8px;border:1px solid #8b8b96;border-radius:3px;background:#fff}
+button{font:inherit;padding:8px 12px;border:1px solid #3d2a7a;background:#4b34a0;color:#fff;border-radius:3px;cursor:pointer;margin:6px 6px 0 0}
+button.sec{background:#fff;color:#2b2b33;border-color:#8b8b96}
+button.bad{background:#fff;color:#a01822;border-color:#a01822}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>div{flex:1 1 160px}
+.team{border-top:1px solid #d6d6dc;padding:10px 0}
+.team:first-child{border-top:0}
+.team b{font-size:18px}
+.meta{font-size:14px;color:#44444d;overflow-wrap:anywhere}
+code,pre{font-family:Consolas,monospace;overflow-wrap:anywhere;word-break:break-word}
+pre{white-space:pre-wrap;background:#eeeef2;border:1px solid #c9c9d1;border-radius:3px;padding:10px;margin:8px 0;font-size:14px}
+.err{color:#a01822;margin-top:8px;overflow-wrap:anywhere}
+.ok{color:#146c2e}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Team access keys</h1>
+
+<section id="login">
+  <h2>Admin sign-in</h2>
+  <form id="lf" action="/admin" method="post">
+  <input type="text" name="username" value="admin" autocomplete="username" style="position:absolute;left:-9999px;width:1px;height:1px" tabindex="-1" aria-hidden="true">
+  <label for="at">Admin token</label>
+  <input id="at" name="password" type="password" autocomplete="current-password">
+  <button id="go" type="submit">Sign in</button>
+  <div id="lerr" class="err"></div>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <section>
+    <h2>New team key</h2>
+    <div class="row">
+      <div><label for="nt">Team number</label><input id="nt" inputmode="numeric" autocomplete="off"></div>
+      <div><label for="nl">Label (optional)</label><input id="nl" autocomplete="off" placeholder="team name or contact"></div>
+      <div><label for="ntok">Access token (leave blank for a random one)</label><input id="ntok" autocomplete="off" placeholder="6+ characters, no spaces"></div>
+    </div>
+    <button id="create">Create key</button>
+    <div id="cerr" class="err"></div>
+    <div id="made" hidden>
+      <div class="ok">Key created. Send this to the team:</div>
+      <pre id="msg"></pre>
+      <button id="cmsg" class="sec">Copy message</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Teams <span id="count" class="meta"></span></h2>
+    <button id="refresh" class="sec">Refresh</button>
+    <button id="out" class="sec">Sign out</button>
+    <div id="list"></div>
+    <div id="gerr" class="err"></div>
+  </section>
+</div>
+</main>
+
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var KEY = 'rem.admin';
+  function tok() { return sessionStorage.getItem(KEY) || ''; }
+  function api(method, path, body) {
+    return fetch('/api/admin' + path, {
+      method: method,
+      headers: Object.assign({ authorization: 'Bearer ' + tok() }, body ? { 'content-type': 'application/json' } : {}),
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) { var e = new Error(d.error || ('Error ' + r.status)); e.status = r.status; throw e; }
+        return d;
+      });
+    });
+  }
+  function copy(text, btn) {
+    function done() { var o = btn.textContent; btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = o; }, 1500); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+    function fallback() {
+      var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); done(); } catch (e) {} document.body.removeChild(t);
+    }
+  }
+  function ago(ts) {
+    if (!ts) return 'never';
+    var s = Math.max(0, (Date.now() - ts) / 1000);
+    if (s < 90) return 'just now';
+    if (s < 5400) return Math.round(s / 60) + ' min ago';
+    if (s < 129600) return Math.round(s / 3600) + ' h ago';
+    return Math.round(s / 86400) + ' days ago';
+  }
+  function show(on) { $('login').hidden = on; $('app').hidden = !on; }
+  function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+
+  function message(team, token) {
+    return 'Royal Event Monitor\nSite: ' + location.origin + '\nTeam number: ' + team + '\nAccess token: ' + token + '\n\nOpen the site, enter your team number, your name and the access token.';
+  }
+
+  function load() {
+    $('gerr').textContent = '';
+    return api('GET', '/teams').then(function (d) {
+      show(true);
+      var list = $('list'); list.textContent = '';
+      $('count').textContent = '(' + d.teams.length + ')';
+      d.teams.forEach(function (t) {
+        var row = el('div', null, 'team');
+        row.appendChild(el('b', 'Team ' + t.team));
+        if (t.label) row.appendChild(el('div', t.label, 'meta'));
+        var k = el('div', null, 'meta'); k.appendChild(document.createTextNode('Token: ')); k.appendChild(el('code', t.token)); row.appendChild(k);
+        row.appendChild(el('div', 'Last seen: ' + ago(t.last_seen) + ' | Members: ' + t.members + ' | Saved items: ' + t.items + (t.created_at ? ' | Created: ' + new Date(t.created_at).toLocaleDateString() : ''), 'meta'));
+        var b1 = el('button', 'Copy token', 'sec'); b1.onclick = function () { copy(t.token, b1); };
+        var b2 = el('button', 'Copy message', 'sec'); b2.onclick = function () { copy(message(t.team, t.token), b2); };
+        var b5 = el('button', 'Set token', 'sec'); b5.onclick = function () {
+          var a = prompt('Type the new access token for team ' + t.team + ' (6 to 64 characters, no spaces). Everyone on that team is signed out and the old token stops working.');
+          if (a === null) return;
+          api('POST', '/teams/' + t.team + '/rotate', { token: a.trim() }).then(function (r) { showMade(r.team, r.token); load(); }).catch(gerr);
+        };
+        var b3 = el('button', 'Rotate', 'sec'); b3.onclick = function () {
+          if (!confirm('Make a new token for team ' + t.team + '? Everyone on that team is signed out and the old token stops working.')) return;
+          api('POST', '/teams/' + t.team + '/rotate').then(function (r) { showMade(r.team, r.token); load(); }).catch(gerr);
+        };
+        var b4 = el('button', 'Delete', 'bad'); b4.onclick = function () {
+          var a = prompt('This permanently deletes team ' + t.team + ' and ALL its saved data. Type the team number to confirm:');
+          if (a === null) return;
+          api('DELETE', '/teams/' + t.team, { confirm: a.trim() }).then(load).catch(gerr);
+        };
+        [b1, b2, b5, b3, b4].forEach(function (b) { row.appendChild(b); });
+        list.appendChild(row);
+      });
+    });
+  }
+  function gerr(e) { if (e.status === 401) { signOut(); $('lerr').textContent = e.message; return; } $('gerr').textContent = e.message; }
+  function showMade(team, token) { $('msg').textContent = message(team, token); $('made').hidden = false; }
+  function signOut() { sessionStorage.removeItem(KEY); show(false); }
+
+  $('lf').onsubmit = function (e) {
+    e.preventDefault();
+    $('lerr').textContent = '';
+    sessionStorage.setItem(KEY, $('at').value.trim());
+    load().catch(function (e) { sessionStorage.removeItem(KEY); $('lerr').textContent = e.message; });
+  };
+  $('create').onclick = function () {
+    $('cerr').textContent = ''; $('made').hidden = true;
+    api('POST', '/teams', { team: $('nt').value.trim(), name: $('nl').value.trim(), token: $('ntok').value.trim() }).then(function (r) {
+      showMade(r.team, r.token); $('nt').value = ''; $('nl').value = ''; $('ntok').value = ''; return load();
+    }).catch(function (e) { if (e.status === 401) gerr(e); else $('cerr').textContent = e.message; });
+  };
+  $('cmsg').onclick = function () { copy($('msg').textContent, $('cmsg')); };
+  $('refresh').onclick = function () { load().catch(gerr); };
+  $('out').onclick = signOut;
+  if (tok()) load().catch(function () { signOut(); });
+})();
+</script>
+</body>
+</html>

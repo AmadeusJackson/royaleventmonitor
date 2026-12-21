@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Royal Event Monitor</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<link rel="stylesheet" href="styles.css?v=BUILD">
+</head>
+<body data-theme="pblack" data-style="classic" data-layout="side">
+<header id="toolbar">
+  <nav class="viewtabs" id="viewTabs" role="tablist" aria-label="Views">
+    <button class="viewtab active" id="tabMatch" role="tab" data-view="match" type="button">Match Tracker</button>
+    <button class="viewtab" id="btnPit" role="tab" data-view="pit" type="button" title="Pit map (M)">Pit Map</button>
+    <button class="viewtab" id="btnScout" role="tab" data-view="scout" type="button" title="Scouting (C)">Scouting</button>
+    <button class="viewtab" id="btnDrive" role="tab" data-view="drive" type="button" title="Drive team (D)">Drive Team</button>
+    <button class="viewtab" id="btnChk" role="tab" data-view="chk" type="button" title="Pit tasks: pre-match checklist, fix list and reminders">Pit Tasks</button>
+    <button class="viewtab" id="btnBat" role="tab" data-view="bat" type="button">Batteries</button>
+    <button class="viewtab" id="btnBot" role="tab" data-view="bot" type="button" title="Robot stats (R)">Robot Stats</button>
+    <button class="viewtab" id="btnShow" role="tab" data-view="show" type="button" title="Team showcase (W)">Showcase</button>
+    <button class="viewtab" id="btnTeam" role="tab" data-view="team" type="button" title="Team Hub: pit screen, who is online, change history (U)" hidden>Team Hub</button>
+    <!-- More tabs: add <button class="viewtab" role="tab" data-view="name"> here and a handler in VIEWS (script). -->
+  </nav>
+
+  <div class="titlebox ctx-match">
+    <h1 id="title">Royal Event Monitor</h1>
+    <a class="status" id="nxLink" href="https://frc.nexus" target="_blank" rel="noopener" title="Queue data from Nexus" hidden>Nexus &#8599;</a>
+  </div>
+  <div class="titlebox ctx-scout" hidden>
+    <h1 id="scTitle">Scouting</h1>
+  </div>
+  <div class="titlebox ctx-pit" hidden>
+    <h1 id="pitTitle">Pit Map</h1>
+    <span class="status" id="pitStatus"></span>
+  </div>
+
+  <span class="hsp" aria-hidden="true"></span>
+  <span class="hclock" id="hClock" title="Time now"></span>
+  <button type="button" class="followchip" id="followChip" hidden title="This screen is copying the pit screen. Click to open the Team Hub."></button>
+
+  <div class="pitctl ctx-pit" hidden>
+    <input id="find" type="text" placeholder="Find team # or name" autocomplete="off">
+    <button id="bUs" title="Zoom to our pit">Find us</button>
+    <span class="seg">
+      <button id="bOut" title="Zoom out" aria-label="Zoom out">&minus;</button><button id="bIn" title="Zoom in" aria-label="Zoom in">+</button><button id="bFit" title="Show the whole map">Fit</button>
+    </span>
+  </div>
+
+  <span class="demohdr" id="demoHdr" hidden>
+    <button data-demo="-1" title="Previous match (P)" aria-label="Previous match">&#9664;</button>
+    <button data-demo="1" title="Next match (N)" aria-label="Next match">&#9654;</button>
+    <button data-demo="0" title="Restart replay" aria-label="Restart replay"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v16"/><path d="M19 5v14L9 12z"/></svg></button>
+    <button id="btnYT" title="Open this replay on YouTube">YT</button>
+    <span class="tag" id="demoTag" title="Now playing in demo mode"></span>
+  </span>
+
+  <div class="tools">
+    <button id="btnGL" title="Open FIRST Green Light (G)" hidden>Green Light</button>
+    <div id="edgeLights" aria-hidden="true"><i class="t"></i><i class="r"></i><i class="b"></i><i class="l"></i></div>
+    <div class="menuwrap">
+      <button id="btnLook" type="button" aria-haspopup="true" aria-expanded="false" title="Theme, style and layout">Look &#9662;</button>
+      <div class="menu" id="lookMenu" hidden>
+        <label for="thBtn">Theme</label><div class="thpick" id="thPick"><select id="sTheme" hidden></select><button type="button" id="thBtn" aria-haspopup="listbox"></button><div id="thList" role="listbox" hidden></div></div>
+        <label class="tcrow">Team colors</label><div class="tcrow tcpick"><input type="color" id="sTc1" title="Main color"><input type="color" id="sTc2" title="Highlight color"><span>Main, highlight</span></div>
+        <label>Mode</label><div class="seg2" id="sMode" role="radiogroup"><button type="button" data-m="dark">Dark</button><button type="button" data-m="light">Light</button></div>
+        <label for="stBtn">Style</label><div class="thpick" id="stPick"><select id="sStyle" hidden></select><button type="button" id="stBtn" aria-haspopup="listbox"></button><div id="stList" role="listbox" hidden></div></div>
+        <div class="grp ctx-bat" hidden><label for="sBat">Battery style</label><select id="sBat"></select></div>
+        <label for="sText">Text size</label><select id="sText"></select>
+        <label for="sCkOn" class="ckrow">Checklist</label><label class="swl ckrow"><input type="checkbox" id="sCkOn"> Show on Match Tracker</label>
+        <label for="sCk" class="ckrow">Checklist size</label><select id="sCk" class="ckrow"></select>
+        <label>Family view</label><button type="button" id="fanBtn" title="Plain-words screen for parents' TVs and phones (V)">Open family view</button>
+        <div class="grp" id="fanLayRow"><label for="sFan">Family layout</label><select id="sFan" title="Where the stream goes in family view (L key while it is open)"></select></div>
+        <label for="sWords">Words</label><select id="sWords"><option value="short">Short (Qual 12)</option><option value="long">Full (Qualification 12)</option></select>
+        <div class="grp" id="layGrp"><label for="sLayout" id="layLab">Layout</label><select id="sLayout" title="Layout of the tab you are on (L key)"></select></div>
+        <div class="grp ctx-match"><label for="sSize">Stream size</label><select id="sSize"></select></div>
+        <div class="grp ctx-pit" hidden><select id="sLook" hidden><option value="detailed">Themed</option></select>
+          <label for="sIcon">Icons</label><select id="sIcon"><option value="logo">Team logos</option><option value="photo">Robot photos</option></select>
+          <label for="sTile">Tiles</label><select id="sTile"><option value="stack">Logo, number, name</option><option value="big">Big logo and number</option><option value="text">Number and name</option><option value="corner">Logo in corner</option></select>
+          <label for="cOpp">Opponents</label><input type="checkbox" id="cOpp"></div>
+      </div>
+    </div>
+    <button id="btnRefresh" class="iconbtn" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
+    <button id="btnSettings" class="iconbtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><i id="cloudDot" hidden></i></button>
+    <button id="btnFS" class="iconbtn" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
+  </div>
+</header>
+<div id="hdrZone"></div>
+<section id="fanView" hidden aria-label="Family view"></section>
+<section id="teamView" hidden aria-label="Team"></section>
+<div id="scIdent" hidden><div class="box"><div class="num"></div><div class="lbl"></div><div class="pick"></div></div></div>
+<button id="hdrHandle" type="button" title="Show menu" aria-label="Show menu"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+
+<main id="main">
+  <div class="stream" id="stream"><div class="empty">Open Settings to add an API key, event, team number and stream.</div></div>
+  <a class="ph-watch" id="phWatch" target="_blank" rel="noopener" hidden><i>&#9654;</i><b>Watch in the YouTube app</b></a>
+
+  <div class="side">
+    <div id="safety" hidden><span id="safetyTxt"></span></div>
+    <div id="nxNews" hidden><b id="nxNewsK"></b><span id="nxNewsT"></span><i id="nxNewsN"></i></div>
+    <div class="banner none" id="banner"><span class="bn">Alliance color: --</span></div>
+
+    <div class="card" id="nextCard" title="Click to change status: At pit / Queuing / In match">
+     <div class="fitin">
+      <div class="label" id="nextLabel">Next match</div>
+      <div class="big" id="ourMatch">--</div>
+      <div class="sub" id="ourTime">--</div>
+      <div class="sub" id="ourAway">--</div>
+      <div class="sub qline" id="ourQueue"></div>
+      <div class="sub bump" id="ourBump"></div>
+      <div class="sub fixw" id="ourFix"></div>
+      <div class="lamps" id="lamps"></div>
+      <div class="batstat" id="batStat" data-lv="none"><div class="bs-word" id="bsWord"></div><div class="sub" id="bsInfo"></div></div>
+      <div class="drv" id="ourDrive"></div>
+      <div class="sub plan" id="ourPlan"></div>
+     </div>
+    </div>
+
+    <div class="card" id="curCard">
+     <div class="fitin">
+      <div class="label">Up on the field now</div>
+      <div class="big" id="curMatch">--</div>
+      <div class="sub" id="curTime">--</div>
+      <div class="sub" id="curDelay"></div>
+      <div class="sub lastm" id="ourLast"></div>
+      <div class="sub rankl" id="ourRank"></div>
+     </div>
+    </div>
+
+    <div class="card" id="teamsCard">
+      <div class="thead" id="teamsHead" hidden></div>
+      <div class="label">Next match: teams</div>
+      <div class="teams" id="teams"><div class="sub">--</div></div>
+      <div class="tfoot" id="teamsFoot"></div>
+    </div>
+  </div>
+  <aside class="chk" id="chk" aria-label="Pit checklist"></aside>
+</main>
+
+<section id="ckView" hidden aria-label="Checklist"></section>
+<section id="driveView" hidden aria-label="Drive team"></section>
+<section id="botView" hidden aria-label="Robot stats"></section>
+<section id="robView" hidden aria-label="Our robot"></section>
+<section id="showView" hidden aria-label="Team showcase"><div class="sh-bg"></div><div id="shStage"></div><div class="sh-tick" id="shTick"></div><div class="sh-dots" id="shDots"></div><div class="sh-prog" id="shProg"></div><div class="sh-ctl"><select id="shSec" aria-label="Seconds per slide"><option value="6">6 s</option><option value="9">9 s</option><option value="14">14 s</option><option value="20">20 s</option></select><button id="shPrev" type="button" aria-label="Previous slide">&#9664;</button><button id="shPlay" type="button" aria-label="Pause or play">&#10074;&#10074;</button><button id="shNext" type="button" aria-label="Next slide">&#9654;</button></div></section>
+<section id="batView" hidden aria-label="Batteries">
+  <div class="bt-wrap"><div class="bt-main">
+    <div class="bt-col">
+      <div class="sc-card bt-sec bt-sec-beak">
+        <div class="sc-head"><h2>Battery Beak</h2><button id="btAdd" type="button">+ Add battery</button><button id="batExp" type="button">Export CSV</button><button id="btUndo" type="button">Undo last</button></div>
+        <div class="bt-chips" id="btChips"></div>
+        <div class="bt-q">
+          <label>Charge (%) <input id="qP" inputmode="decimal" placeholder="105"></label>
+          <label>Resistance (&Omega;) <input id="qR" inputmode="decimal" placeholder=".017"></label>
+          <label title="Lowest battery voltage during a match (from the Driver Station log). Optional.">Lowest V in a match <input id="qF" inputmode="decimal" placeholder="optional"></label>
+          <button id="btSave" class="pri" type="button">Save check</button>
+        </div>
+        <div class="bt-hint" id="batMsg">Tap a battery name, type what the Beak shows, press Enter to move to the next box. Blank boxes are skipped. Resistance: .017 or 17 both work.</div>
+      </div>
+      <div class="sc-card grow bt-sec bt-sec-robot" id="btRobot"></div>
+    </div>
+    <div class="bt-col">
+      <div class="sc-card grow bt-sec bt-sec-data"><div class="sc-head"><h2>Battery rankings</h2><span class="bt-sub">starred = best one to use next</span></div><div class="bt-rank" id="btRank"></div></div>
+      <div class="sc-card grow bt-sec bt-sec-data"><div class="sc-head"><h2>Match performance</h2><span class="bt-sub" id="btMN"></span></div>
+        <div class="bt-ctl" id="btTabs">
+          <div class="bt-grp"><span class="lb">View</span><button data-t="ch" type="button">Graph</button><button data-t="lg" type="button">Log</button></div>
+          <span id="btMet" class="bt-ctl" style="margin:0">
+            <div class="bt-grp"><span class="lb">Show</span><button data-m="r" type="button" title="Battery internal resistance. Lower is better.">Resistance</button><button data-m="f" type="button" title="Lowest voltage in each match. Higher is better.">Lowest V</button><button data-m="a" type="button" title="Average voltage in each match. Higher is better.">Avg V</button></div>
+            <div class="bt-grp"><span class="lb">Across</span><button data-x="t" type="button" title="Time along the bottom">Time</button><button data-x="m" type="button" title="Our matches along the bottom">Matches</button></div>
+          </span>
+        </div>
+        <details class="bt-tools" id="btTools"><summary>Data tools</summary><div><button id="btImp" class="pri" type="button">Import logs</button><button id="btSample" type="button">Download sample file</button><button id="btDummy" type="button">Add demo data</button><button id="btClr" type="button">Remove demo data</button><input type="file" id="btFile" accept=".json,.csv" multiple hidden></div></details>
+        <div id="btChart"></div><div id="btMatches" hidden></div></div>
+    </div>
+    <div class="bt-col">
+      <div class="sc-card grow bt-sec bt-sec-charger"><div class="sc-head"><h2>Charger</h2><span class="bt-sub" id="btChN"></span></div><div class="bt-stack" id="btCh"></div></div>
+      <div class="sc-card grow bt-sec bt-sec-stored"><div class="sc-head"><h2>Stored (off charger)</h2><span class="bt-sub" id="btStN"></span></div><div class="bt-stack" id="btStored"></div></div>
+    </div>
+  </div></div>
+</section>
+
+<section id="scoutView" hidden aria-label="Scouting">
+  <div class="sc-bar" id="scBar" aria-label="Data sources"></div>
+  <div class="sc-wrap">
+    <div class="sc-card sc-ours" id="scOurs"></div>
+    <div class="sc-card sc-tools" id="scTools"></div>
+  </div>
+  <aside class="sc-panel" id="scPanel" hidden aria-label="Team details"></aside>
+</section>
+
+<template id="pitTpl">
+<style>
+:host { --us:#b266ff; position:fixed; inset:0; z-index:40; padding-top:var(--toolbar-h,0px); display:none; flex-direction:column; background:var(--bg); color:var(--text); font-family:var(--font); font-size:calc(15.5px * var(--ts,.9)); }
+  :host(.open) { display:flex; }
+  :host([data-onpanel]) .card { background:var(--panel); }   /* see readable() */
+  :host([data-plainmute]) { --mute:var(--text); }
+  .tab { cursor:pointer; user-select:none; }
+  * { box-sizing:border-box; }
+  body { margin:0; height:100vh; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); color:var(--text); font-family:var(--font); }
+  button, select, input { font:inherit; }
+  button { background:var(--btn-bg); color:var(--btn-text); border:1px solid transparent; border-radius:6px; padding:6px 10px; cursor:pointer; font-size:13px; white-space:nowrap; }
+  button:hover, select:hover { border-color:var(--accent); }
+
+  .tabs { display:flex; align-items:flex-end; gap:4px; padding:6px 10px 0; background:var(--head-bg); color:var(--head-text); }
+  .tab { padding:8px 18px; border-radius:10px 10px 0 0; font-size:13px; font-weight:700; text-decoration:none; color:var(--head-text); opacity:.75; background:color-mix(in srgb, var(--head-text) 10%, transparent); white-space:nowrap; }
+  a.tab:hover { opacity:1; }
+  .tab.on { opacity:1; background:var(--panel); color:var(--text); }
+  .grow { flex:1; }
+  .status { font-size:12px; opacity:.85; padding:0 4px 8px; text-align:right; }
+  .status a { color:inherit; }
+
+  .bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 10px; background:var(--panel); border-bottom:1px solid var(--line); }
+  .bar h1 { font-size:16px; margin:0; flex:1; min-width:160px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .opt { display:flex; align-items:center; gap:5px; font-size:12px; white-space:nowrap; }
+  .opt select { background:var(--btn-bg); color:var(--btn-text); border:1px solid transparent; border-radius:6px; padding:4px 5px; font-size:12px; }
+  #find { background:var(--field); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font-size:13px; width:170px; }
+
+  main { flex:1; min-height:0; display:flex; }
+  #mapWrap { position:relative; flex:1; min-width:0; background:color-mix(in srgb, var(--bg) 85%, var(--panel)); overflow:hidden; }
+  #svg { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; user-select:none; }
+  #svg.drag { cursor:grabbing; }
+  #msg { position:absolute; inset:0; display:none; place-items:center; text-align:center; padding:24px; z-index:2; }
+  #msg .box { max-width:520px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  #msg .row { display:flex; gap:8px; justify-content:center; margin-top:14px; flex-wrap:wrap; }
+  #list { position:absolute; inset:0; overflow:auto; padding:14px; display:none; }
+  #list h3 { margin:14px 0 6px; font-size:13px; letter-spacing:.1em; color:var(--mute); text-transform:uppercase; }
+  #list .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px; }
+
+  #side { width:340px; flex:none; overflow:auto; padding:10px; display:flex; flex-direction:column; gap:10px; background:var(--panel); border-left:1px solid var(--line); }
+  .card { background:var(--bg); border:var(--bw,2px) solid var(--line); border-radius:min(var(--radius,14px),12px); padding:10px 12px; }
+  .card h3 { margin:0 0 6px; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--mute); }
+  .big { font-size:20px; font-weight:800; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .chip { font-size:11px; font-weight:900; letter-spacing:.06em; padding:2px 8px; border-radius:99px; color:#fff; background:var(--mute); }
+  .chip.red { background:var(--red); } .chip.blue { background:var(--blue); } .chip.us { background:var(--us); }
+  .sub { font-size:12px; color:var(--mute); margin-top:4px; }
+  .grp { margin-top:8px; font-size:11px; font-weight:800; color:var(--mute); letter-spacing:.08em; text-transform:uppercase; }
+  .trow { display:flex; align-items:center; gap:8px; width:100%; text-align:left; margin-top:4px; padding:6px 8px; border-radius:max(0px, calc(var(--radius,14px) - 6px)); background:color-mix(in srgb, var(--text) 8%, transparent); color:var(--text); border:2px solid transparent; }
+  .trow.red { border-color:var(--red); } .trow.blue { border-color:var(--blue); }
+  .trow.us { border-color:var(--us); background:color-mix(in srgb, var(--us) 30%, transparent); }
+  .trow.oppred { border:2px dashed var(--red); } .trow.oppblue { border:2px dashed var(--blue); }
+  .trow .tn { font-weight:900; min-width:3.2em; }
+  .trow .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; opacity:.9; font-size:12px; }
+  .trow .ad { font-weight:900; font-size:12px; color:var(--accent); }
+  .photo { display:block; width:100%; aspect-ratio:16/10; object-fit:cover; border-radius:8px; background:#000; cursor:pointer; }
+  .pcap { font-size:11px; color:var(--mute); margin:3px 0 8px; }
+  .hd { display:flex; gap:10px; align-items:center; margin-bottom:6px; }
+  .logo { width:64px; height:64px; object-fit:contain; border-radius:8px; background:color-mix(in srgb, var(--text) 10%, transparent); flex:none; }
+  .kv { display:flex; justify-content:space-between; gap:12px; font-size:13px; padding:3px 0; border-top:1px solid var(--line); }
+  .kv span:first-child { color:var(--mute); flex:none; }
+  .kv span:last-child { text-align:right; min-width:0; overflow-wrap:anywhere; }
+  .kv a { color:var(--accent); }
+  .legend { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; font-size:12px; }
+  .legend i { display:inline-block; width:14px; height:14px; border-radius:3px; vertical-align:-2px; margin-right:6px; border:2px solid #fff; }
+  .legend i.us { background:var(--us); } .legend i.red { background:var(--red); } .legend i.blue { background:var(--blue); }
+  .legend i.oppred { background:color-mix(in srgb, var(--red) 35%, var(--panel)); border:2px dashed var(--red); }
+  .legend i.oppblue { background:color-mix(in srgb, var(--blue) 35%, var(--panel)); border:2px dashed var(--blue); }
+  .legend i.other { background:var(--panel); border-color:var(--line); }
+
+  .wall { fill:color-mix(in srgb, var(--text) 30%, var(--bg)); }
+  .zone { fill:color-mix(in srgb, var(--text) 5%, var(--bg)); stroke:color-mix(in srgb, var(--text) 30%, var(--bg)); stroke-width:3; rx:18px; }
+  .zlabel { fill:var(--mute); font-weight:800; letter-spacing:.05em; }
+  .area { fill:color-mix(in srgb, var(--accent) 12%, var(--panel)); stroke:color-mix(in srgb, var(--accent) 70%, transparent); stroke-width:2; rx:12px; }
+  .alabel { fill:var(--text); font-weight:800; }
+  .lbox { fill:color-mix(in srgb, var(--text) 9%, var(--bg)); stroke:var(--line); stroke-width:2; rx:12px; }
+  .llabel { fill:var(--text); font-weight:800; letter-spacing:.04em; opacity:.9; }
+  .arrow { fill:var(--accent); opacity:.85; }
+  .pit { fill:var(--panel); stroke:var(--line); stroke-width:2; rx:7px; }
+  .pit.free { fill:none; stroke-dasharray:5 5; opacity:.6; }
+  .pit.us { fill:var(--us); stroke:#fff; stroke-width:5; }
+  .pit.red { fill:var(--red); stroke:#fff; stroke-width:4; }
+  .pit.blue { fill:var(--blue); stroke:#fff; stroke-width:4; }
+  .pit.oppred { fill:color-mix(in srgb, var(--red) 35%, var(--panel)); stroke:var(--red); stroke-width:3; stroke-dasharray:7 4; }
+  .pit.oppblue { fill:color-mix(in srgb, var(--blue) 35%, var(--panel)); stroke:var(--blue); stroke-width:3; stroke-dasharray:7 4; }
+  .pitg.us .pit { animation:pulse 1.6s ease-in-out infinite; }
+  .selring { fill:none; stroke:var(--accent); stroke-width:6; pointer-events:none; }
+  @keyframes pulse { 50% { filter:drop-shadow(0 0 10px var(--us)); } }
+  .pitg { cursor:pointer; transition:opacity .15s; }
+  .pitg.dim { opacity:.2; }
+  .pa { font-size:13px; font-weight:800; opacity:.8; } .pn { font-size:26px; font-weight:900; } .pm { font-size:10px; font-weight:700; opacity:.95; }
+  .ibg { fill:#fff; stroke:rgba(0,0,0,.3); stroke-width:1; }
+  .pitg.c .ibg { stroke:#fff; stroke-width:3; }
+  .pov { fill:url(#pshade); pointer-events:none; }
+  .pitg.ph text { fill:#fff !important; paint-order:stroke; stroke:rgba(0,0,0,.65); stroke-width:3px; stroke-linejoin:round; }
+  .pitg.c text { fill:#fff; } .pitg:not(.c) text { fill:var(--text); }
+
+  #cap { display:none; position:absolute; left:0; right:0; bottom:0; height:64px; text-align:center; color:#111; font-family:Georgia,'Times New Roman',serif; pointer-events:none; padding-top:6px; }
+  #cap b { display:block; font-size:20px; } #cap span { display:block; font-size:12px; }
+  #mapWrap.classic { background:#fff; }
+  #mapWrap.classic #svg { bottom:64px; height:calc(100% - 64px); }
+  #mapWrap.classic #cap { display:block; }
+  #mapWrap.classic .pit { fill:#fff; stroke:#1a1a1a; stroke-width:1.5; }
+  #mapWrap.classic .pit.free { fill:#fff; stroke-dasharray:none; opacity:1; }
+  #mapWrap.classic .pit.us { fill:var(--us); stroke:#1a1a1a; stroke-width:3; }
+  #mapWrap.classic .pit.red { fill:var(--red); stroke:#1a1a1a; stroke-width:3; }
+  #mapWrap.classic .pit.blue { fill:var(--blue); stroke:#1a1a1a; stroke-width:3; }
+  #mapWrap.classic .pit.oppred { fill:color-mix(in srgb, var(--red) 30%, #fff); stroke:var(--red); stroke-width:3; stroke-dasharray:none; }
+  #mapWrap.classic .pit.oppblue { fill:color-mix(in srgb, var(--blue) 30%, #fff); stroke:var(--blue); stroke-width:3; stroke-dasharray:none; }
+  #mapWrap.classic .pitg:not(.c) text, #mapWrap.classic .alabel, #mapWrap.classic .llabel, #mapWrap.classic .zlabel { fill:#111; }
+  #mapWrap.classic .ibg { fill:#fff; }
+  #mapWrap.classic .alabel, #mapWrap.classic .llabel, #mapWrap.classic .zlabel { letter-spacing:.14em; font-weight:800; font-family:Georgia,'Times New Roman',serif; }
+  #mapWrap.classic .area, #mapWrap.classic .lbox { fill:none; stroke:none; }
+  #mapWrap.classic .zone { fill:none; stroke:#555; stroke-width:2.5; }
+  #mapWrap.classic .wall { fill:#555; }
+  #mapWrap.classic .arrow { fill:#999; }
+  .hint { font-size:12px; color:var(--mute); margin-top:4px; }
+
+  :host([data-style="blocks"]) { --us:#b266ff; }
+  :host([data-style="blocks"]) .card { border:0; border-left:.9em solid var(--accent); border-radius:0; }
+  :host([data-style="blocks"]) .big, :host([data-style="blocks"]) .chip { text-transform:uppercase; font-weight:900; }
+  :host([data-style="blocks"]) .card h3 { color:var(--accent); }
+  :host([data-style="blocks"]) :is(.pit,.zone,.area,.lbox), :host([data-style="scoreboard"]) :is(.pit,.zone,.area,.lbox), :host([data-style="broadcast"]) :is(.pit,.zone,.area,.lbox) { rx:0px; }
+  :host([data-style="blocks"]) button, :host([data-style="scoreboard"]) button, :host([data-style="broadcast"]) button, :host([data-style="blocks"]) .tab, :host([data-style="scoreboard"]) .tab, :host([data-style="broadcast"]) .tab { border-radius:0; }
+  :host([data-style="scoreboard"]) .card { border:3px solid var(--text); border-radius:0; }
+  :host([data-style="scoreboard"]) .card h3 { background:var(--text); color:var(--bg); padding:.1em .5em; display:inline-block; }
+  :host([data-style="scoreboard"]) .big { color:var(--accent); letter-spacing:-.03em; }
+  :host([data-style="broadcast"]) .card { border:0; border-top:.35em solid var(--accent); border-radius:0; clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
+  :host([data-style="broadcast"]) .big, :host([data-style="broadcast"]) .tn, :host([data-style="broadcast"]) .pn { font-style:italic; }
+  #sheetBtn, #toMap { display:none; }
+  /* per-tab layouts (Look menu > Layout); the phone layout below ignores them */
+  @media (min-width:821px) {
+    :host([data-lay="sideleft"]) main { flex-direction:row-reverse; }
+    :host([data-lay="sideleft"]) #side { border-left:0; border-right:1px solid var(--line); }
+    :host([data-lay="sidebelow"]) main { flex-direction:column; }
+    :host([data-lay="sidebelow"]) #side { width:auto; flex:none; max-height:44vh; border-left:0; border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; align-content:start; }
+    :host([data-lay="float"]) main { position:relative; }
+    :host([data-lay="float"]) #side { position:absolute; right:12px; top:12px; bottom:12px; width:min(340px,38vw); z-index:3; border:1px solid var(--line); box-shadow:0 8px 30px rgba(0,0,0,.4); }
+  }
+  @media (max-width:820px) {
+    :host { overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; }
+    main { flex-direction:column; flex:none; } #side { width:auto; border-left:0; border-top:1px solid var(--line); }
+    #mapWrap { height:calc(100dvh - var(--toolbar-h,0px)); flex:none; }   /* the map is the whole screen; details are one tap below */
+    #sheetBtn { display:block; position:absolute; left:0; right:0; bottom:0; z-index:3; min-height:48px; border-radius:0; border:0; border-top:2px solid var(--accent); background:var(--panel); color:var(--text); font-size:16px; font-weight:800; }
+    #sheetBtn[hidden], #msg[style*="grid"] ~ #sheetBtn { display:none; }
+    #toMap { display:block; width:100%; min-height:48px; border-radius:0; font-size:16px; font-weight:800; background:var(--accent); color:var(--accent-text); }
+    #svg { inset:auto; top:0; left:0; width:100%; height:calc(100% - 48px); }
+    #side { padding:8px; } .card { border-radius:0; } .trow { min-height:44px; border-radius:0; }
+    .photo { max-height:40dvh; }
+    .kv { font-size:15px; padding:6px 0; } .trow .nm { font-size:14px; } .sub { font-size:14px; } .legend { font-size:14px; }
+    #list { padding:8px; } #list .grid { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); }
+    #msg { padding:12px; } #msg .box { border-radius:0; padding:14px; } #msg button { min-height:44px; }
+  }
+</style>
+
+<main>
+  <section id="mapWrap">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="pshade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".2"/><stop offset=".45" stop-color="#000" stop-opacity=".15"/><stop offset="1" stop-color="#000" stop-opacity=".78"/></linearGradient><clipPath id="pc" clipPathUnits="userSpaceOnUse"><rect x="-50" y="-50" width="100" height="100" rx="7"/></clipPath></defs>
+      <g id="layer"></g>
+    </svg>
+    <div id="cap"><b id="capT"></b><span>Team Pit Assignments</span><span id="capU"></span></div>
+    <div id="list"></div>
+    <div id="msg"><div class="box" id="msgBox"></div></div>
+    <button type="button" id="sheetBtn">Details &#9662;</button>
+  </section>
+  <aside id="side">
+    <button type="button" id="toMap">&#9650; Back to the map</button>
+    <div class="card" id="nextCard"></div>
+    <div class="card" id="selCard"></div>
+    <div class="card"><h3>Legend</h3>
+      <div class="legend"><span><i class="us"></i>Our pit</span><span><i class="other"></i>Other team</span>
+        <span><i class="red"></i>Red partner</span><span><i class="blue"></i>Blue partner</span>
+        <span><i class="oppred"></i>Red opponent</span><span><i class="oppblue"></i>Blue opponent</span></div>
+      <div class="sub">Partners and opponents come from our next match. Click a pit or a team row for details. Scroll or pinch to zoom, drag to pan.</div>
+    </div>
+  </aside>
+</main>
+</template>
+
+<div id="pitHost"></div>
+<div id="toast" hidden role="alert" title="Click to dismiss"></div>
+<dialog id="roleDlg" aria-label="How are you using this?"><h2 style="margin:0 0 4px">How are you using this?</h2><p class="rl-sub">Pick one. You can change it later in Settings, under Account.</p>
+  <div class="rl-opts"><button type="button" data-role="team"><b>I'm on the team</b><span>All the pit tools: match tracker, batteries, checklist, scouting and more.</span></button>
+  <button type="button" data-role="family"><b>I'm following along</b><span>For family and friends: when we play next, how we did, and the livestream.</span></button></div></dialog>
+<dialog id="keysDlg" aria-label="Keyboard shortcuts"><h2 style="margin:0 0 10px">Keyboard shortcuts</h2><div class="keys" id="keysList"></div><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" onclick="this.closest('dialog').close()">Close</button></div></dialog>
+<dialog id="loginDlg">
+  <div class="lghead"><img src="" alt="" class="lglogo" id="lgLogo"><div><h2 style="margin:0">Royal Event Monitor</h2><div class="lgtag">Live pit monitors and more</div></div></div>
+  <div class="hint">Sign in with your team number, your name and your team's access token.</div>
+  <label for="lTeam">Team number</label><input id="lTeam" inputmode="numeric" autocomplete="off" placeholder="e.g. 5842">
+  <label for="lName">Your name</label><input id="lName" autocomplete="off" placeholder="First name">
+  <label for="lTok">Access token</label><input id="lTok" type="text" class="secret" data-lpignore="true" data-1p-ignore="true" data-form-type="other" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Ask your team lead">
+  <div class="err" id="lErr" style="min-height:18px;margin-top:10px"></div>
+  <div style="display:flex;justify-content:flex-end;margin-top:10px"><button type="button" id="lGo" style="border-color:var(--accent)">Sign in</button></div>
+  <div class="lgby">Brought to you by 5842 Royal Robotics</div>
+</dialog>
+<dialog id="dlg">
+  <div class="shead"><h2>Settings</h2><div class="dlgstatus"><b>Status:</b> <span id="status">Not configured</span></div></div>
+  <nav class="stabs" role="tablist">
+    <button type="button" data-t="event" class="on">Event</button>
+    <button type="button" data-t="keys">API keys</button>
+    <button type="button" data-t="features">Features</button>
+    <button type="button" data-t="screens">Screens</button>
+    <button type="button" data-t="acct">Account &amp; sync</button>
+    <button type="button" data-t="keybinds">Keybinds</button>
+  </nav>
+  <div class="sbody">
+    <section data-p="event" data-mode="live">
+      <div class="hint" id="fLockNote" hidden>This screen is copying the pit screen, so the event and demo are set from the pit screen. Turn off "Follow the pit screen on this device" in the Team Hub to change them here.</div>
+      <div class="modesw" role="radiogroup" aria-label="Live event or demo mode">
+        <input type="checkbox" id="fDemo" hidden>
+        <button type="button" role="radio" data-mode="live"><b>Live event</b><span>Follow a real event as it happens</span></button>
+        <button type="button" role="radio" data-mode="demo"><b>Demo mode</b><span>Replay a past event as if it were live</span></button>
+      </div>
+      <div class="row">
+        <div class="m-live"><label>Event key</label><input id="fEvent" placeholder="e.g. 2027miket"></div>
+        <div><label>Team number</label><input id="fTeam" inputmode="numeric" placeholder="e.g. 1234"></div>
+      </div>
+      <div class="m-live"><select id="fMyEv" style="margin-top:6px"><option value="">Your team's events this season...</option></select></div>
+      <div class="m-live">
+      <label>Livestream</label>
+      <select id="fWebcasts"><option value="">Load from event (after saving)...</option></select>
+      <input id="fStream" placeholder="...or paste a YouTube / Twitch URL" style="margin-top:6px">
+      <label>FIRST Green Light link (optional)</label>
+      <input id="fGL" placeholder="http://... (the event's Green Light address)">
+      <details class="how"><summary>About Green Light</summary>It runs on the event's own network, so the link usually only opens at the venue. It adds a Green Light button to the header (shortcut: G).</details>
+      </div>
+      <div class="m-demo">
+      <div class="row">
+        <div style="flex:2"><label>Past event the team played</label><select id="fPast"><option value="">Loading...</option></select></div>
+        <div><label>or event key</label><input id="fDemoEvent" placeholder="2026xxxx"></div>
+      </div>
+      <div class="row">
+        <div><label>Seconds per match (no video)</label><input id="fSpeed" inputmode="numeric" value="10"></div>
+        <div><label>Start at match #</label><input id="fStart" inputmode="numeric" value="1"></div>
+      </div>
+      <details class="how"><summary>How demo mode works</summary>It plays each match's replay video, then moves to the next one. Refresh restarts it. If the team wasn't at that event, it follows a team that was, and rankings shown are the final ones. Prev / Next / Restart are in the top bar.</details>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <div class="m-live"><label>Check for updates every (seconds)</label><input id="fPoll" inputmode="numeric" value="30"></div>
+        <div><label>"Head to queue" alert at (matches away)</label><input id="fAlert" inputmode="numeric" value="2"></div>
+      </div>
+    </section>
+    <section data-p="keys" hidden>
+      <label>The Blue Alliance read API key</label>
+      <input id="fKey" type="text" class="secret" data-lpignore="true" data-1p-ignore="true" data-form-type="other" spellcheck="false" autocapitalize="off" placeholder="Paste TBA key" autocomplete="off">
+      <details class="how"><summary>How do I get one?</summary>Free at thebluealliance.com/account, under Read API Keys.</details>
+      <label>Nexus API key (optional)</label>
+      <input id="fNexus" type="text" class="secret" data-lpignore="true" data-1p-ignore="true" data-form-type="other" spellcheck="false" autocapitalize="off" placeholder="Paste Nexus key" autocomplete="off">
+      <details class="how"><summary>What is it for?</summary>Live queue status and official pit maps. Free at frc.nexus/api.</details>
+      <label>Purple Warehouse (your team's scouting)</label>
+      <div class="tpwbox">
+        <div id="tpwStat" style="font-size:13px;line-height:1.4;opacity:.8;margin:2px 0 6px">Checking...</div>
+        <div style="display:flex;gap:8px" id="tpwRow"><input id="fTPWTok" type="text" class="secret" data-lpignore="true" data-1p-ignore="true" data-form-type="other" spellcheck="false" autocapitalize="off" placeholder="Paste your team's TPW access token" autocomplete="off" style="flex:1"><button type="button" id="btnTPWSave">Connect</button></div>
+        <button type="button" id="btnTPWOff" hidden>Disconnect Purple Warehouse</button>
+      </div>
+      <details class="how"><summary>What is this?</summary>The access token your team uses to sign in at thepurplewarehouse.com. It is saved only on the Royal Event Monitor server for your team and never sent back to any screen. The server uses it to read the scouting your team entered in Purple Warehouse (plus what other teams share with you), and the Scouting tab shows it. You need to be signed in to your team here.</details>
+      <details class="how"><summary>TPS API key (data from other scouting apps)</summary>
+        <div style="display:flex;gap:8px;margin-top:6px"><input id="fTPW" type="text" class="secret" data-lpignore="true" data-1p-ignore="true" data-form-type="other" spellcheck="false" autocapitalize="off" placeholder="Paste a TPS API key" autocomplete="off" style="flex:1"><button type="button" id="btnTPW">Sign in to get a key</button></div>
+        <div style="margin-top:6px">Reads The Purple Standard, where other scouting apps send their data. Scouting entered in the Purple Warehouse app is not there; that comes from the access token above. Purple Warehouse's key sign-in is currently broken on their side (it returns no key).</div>
+      </details>
+    </section>
+    <section data-p="features" hidden>
+      <p class="sc-intro">Turn off the parts your team doesn't use. Turned-off features disappear from the tabs and the Match Tracker. Nothing is deleted, so turning one back on brings everything back. When you're signed in, this applies to your whole team.</p>
+      <div class="feats" id="featList"></div>
+    </section>
+    <section data-p="screens" hidden>
+      <p class="sc-intro">To use more than one monitor, open the tracker in a browser window on each one. While this tab is open, every window shows its screen number in big type, so you can tell them apart.</p>
+      <label>How many screens</label>
+      <div class="seg2" id="scN" role="radiogroup"><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button></div>
+      <div class="scwall" id="scWall"></div>
+      <div class="hint" id="scHint"></div>
+      <div id="scDet" class="scdet"></div>
+      <div id="scMore">
+        <label>Line the screens up at</label>
+        <div class="seg2" id="scAl" role="radiogroup"><button type="button" data-a="top">Top</button><button type="button" data-a="center">Middle</button><button type="button" data-a="bottom">Bottom</button></div>
+        <label>Edge lights</label>
+        <button type="button" id="sTest">Test on all screens</button>
+        <div class="hint">The orange "head to queue" lights skip the sides where two screens touch.</div>
+      </div>
+      <div class="scphone" id="scPhone" hidden><div><b>Open on a phone or tablet</b><span>Scan with the camera to open this tracker on another device. Sign in there with your team login.</span></div><div id="scPhoneQr"></div></div>
+    </section>
+    <section data-p="keybinds" hidden>
+      <div class="hint">Hover, tap or focus a key to see what it does. Highlighted keys do something; dashed ones only work in one view.</div>
+      <div class="hint kbphone">Keys need a physical keyboard. This map is only a guide on phones.</div>
+      <div id="kbWrap" class="kbwrap"></div>
+      <div id="kbInfo" class="kbinfo" aria-live="polite">Point at a key.</div>
+      <div id="kbNotes" class="hint"></div>
+    </section>
+    <section data-p="acct" hidden>
+      <label>This device</label><div class="roleseg" id="roleSeg"><button type="button" data-role="team">Team member (all the pit tools)</button><button type="button" data-role="family">Family &amp; friends (simple view)</button></div>
+      <a href="#" id="cJump" hidden></a>
+      <details id="supaBox" class="supa">
+        <summary>Sync with your own database (Supabase)</summary>
+        <h3 id="cHead" style="margin:10px 0 4px">Cloud sync (use on any computer)</h3>
+  <div class="hint">Saves every setting and all your data (settings, queue status, batteries, checklist, drive team, scouting picks, pit layouts) to a free Supabase database, so every computer with the same sync code stays up to date. Keep the sync code private. It is the only thing protecting your data.</div>
+  <div class="row">
+    <div style="flex:2"><label>Supabase project URL</label><input id="cUrl" placeholder="https://abcd1234.supabase.co" autocomplete="off"></div>
+    <div style="flex:2"><label>Supabase anon (public) key</label><input id="cKey" type="text" class="secret" data-lpignore="true" data-1p-ignore="true" data-form-type="other" spellcheck="false" autocapitalize="off" placeholder="eyJ..." autocomplete="off"></div>
+  </div>
+  <label>Team sync code (same on every computer)</label>
+  <div style="display:flex;gap:8px"><input id="cCode" placeholder="e.g. myteam-k3p9x7q2m8" autocomplete="off" style="flex:1"><button type="button" id="cGen">Make one</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+    <button type="button" id="cConnect" style="border-color:var(--accent)">Connect &amp; sync</button>
+    <button type="button" id="cNow">Sync now</button>
+    <button type="button" id="cOff">Disconnect</button>
+    <button type="button" id="cSql">Copy setup SQL</button>
+  </div>
+  <div class="hint" id="cStat">Not connected.</div>
+  <div class="hint">One-time setup: make a free project at supabase.com, open SQL Editor, paste the setup SQL (button above) and run it, then copy the Project URL and the anon public key from Project Settings, API. Connecting a computer that already has data replaces its data with the cloud copy wherever the cloud has something (the old copy is kept as a backup in this browser).</div>
+  
+      </details>
+    </section>
+  </div>
+  <div class="sfoot">
+    <button type="button" class="linkb" onclick="showKeys()" title="Keyboard shortcuts (?)">Shortcuts</button>
+    <div class="err" id="err"></div>
+    <div class="sbtns"><button id="btnCancel">Cancel</button><button id="btnSave" style="border-color:var(--accent)">Save</button></div>
+  </div>
+</dialog>
+
+<script src="app.js?v=BUILD"></script>
+<script src="scouting.js?v=BUILD"></script>
+<script src="pitmap.js?v=BUILD"></script>
+<script src="batteries.js?v=BUILD"></script>
+<script src="checklist.js?v=BUILD"></script>
+<script src="driveteam.js?v=BUILD"></script>
+<script src="staffing.js?v=BUILD"></script>
+<script src="extras.js?v=BUILD"></script>
+</body>
+</html>

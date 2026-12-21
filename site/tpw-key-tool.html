@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Purple Warehouse key</title>
+<style>
+  body { font:16px/1.5 system-ui,Segoe UI,Arial,sans-serif; max-width:820px; margin:40px auto; padding:0 18px; background:#fff; color:#111; }
+  button { font:600 16px system-ui,Arial,sans-serif; padding:10px 18px; cursor:pointer; margin:4px 0 14px; }
+  h2 { font-size:15px; margin:22px 0 4px; text-transform:uppercase; letter-spacing:.06em; color:#555; }
+  pre { background:#f2f2f2; padding:12px; margin:0; white-space:pre-wrap; word-break:break-all; font:14px Consolas,monospace; }
+  .key { font:700 18px Consolas,monospace; word-break:break-all; padding:10px; border:2px solid #2a9d4b; background:#eaf8ee; }
+  .null { border-color:#c0392b; background:#fdecea; }
+</style></head><body>
+<h1>Purple Warehouse key</h1>
+<button id="go">Sign in with Purple Warehouse</button>
+
+<h2>What this sends to Purple Warehouse</h2>
+<pre id="req"></pre>
+<h2>The sign-in link it uses</h2>
+<pre id="url"></pre>
+
+<div id="res" hidden>
+  <h2>What happened</h2>
+  <div id="what"></div>
+  <h2>The key</h2>
+  <div class="key" id="key"></div>
+  <h2>What Purple Warehouse sent back (decoded)</h2>
+  <pre id="dec"></pre>
+  <h2>The raw code it sent back</h2>
+  <pre id="raw"></pre>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const GEN = 'https://thepurplewarehouse.com/scouting/auth/generate/';
+const req = { site:location.hostname, redirect:location.origin + location.pathname + '?tpwdata=<DATA>', scopes:['tpw.teamNumber', 'tps.entry.get'] };
+// Spaces are legal JSON, and they keep the base64 free of "/" and "+" (a "/" makes TPW say Not Found).
+function b64() { const j = JSON.stringify(req); for (let p = 0; p < 300; p++) { const t = '{' + ' '.repeat(p) + j.slice(1), b = btoa(t + ' '.repeat((3 - t.length % 3) % 3)); if (/^[A-Za-z0-9]+$/.test(b)) return b; } return encodeURIComponent(btoa(j)); }
+$('req').textContent = JSON.stringify(req, null, 2) + '\n\nBase64 of that JSON goes on the end of:\n' + GEN;
+$('url').textContent = GEN + b64();
+$('go').onclick = () => { if (location.protocol === 'file:') { alert('Open this page from http://localhost:8000/tpw-key-tool.html, not by double-clicking the file.'); return; } location.href = GEN + b64(); };
+
+const m = /[?&]tpwdata=([^&#]*)/.exec(location.search);
+if (m) {
+  history.replaceState(null, '', location.pathname);
+  $('res').hidden = false; $('raw').textContent = m[1];
+  try {
+    let r = decodeURIComponent(m[1]).replace(/ /g, '+').replace(/-/g, '+').replace(/_/g, '/'); while (r.length % 4) r += '=';
+    const d = JSON.parse(atob(r)), det = d.body && d.body.details, key = det && det.key;
+    $('dec').textContent = JSON.stringify(d, null, 2);
+    $('key').textContent = key || String(det && det.key) + '  (no key)'; $('key').classList.toggle('null', !key);
+    $('what').textContent = !d.success ? 'The sign-in was rejected or cancelled (success: false).'
+      : key ? 'Purple Warehouse approved the sign-in and sent back a key.'
+      : 'Purple Warehouse approved the sign-in (success: true, team ' + (det && det.teamNumber) + ') but sent back no key. body.details.key is ' + JSON.stringify(det && det.key) + '. This is a bug in Purple Warehouse\'s server: routers/scouting.ts calls addAPIKey() without a "limit" value, so ensureType() in helpers/apiKey.ts throws the whole key away and saving it fails. It happens for every team. The fix is on their side.';
+  } catch (e) { $('what').textContent = 'Could not read the response: ' + e.message; }
+}
+</script></body></html>

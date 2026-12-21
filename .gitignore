@@ -1,0 +1,27 @@
+# secrets and local config
+.dev.vars
+.env
+.env.*
+*.pem
+*.key
+royal-event-monitor-local.html
+
+# local data and databases (never commit team data)
+*.sqlite
+*.sqlite3
+*.db
+*.csv
+*.xlsx
+data/
+exports/
+.wrangler/
+.mf/
+
+# build output and tooling
+node_modules/
+*.zip
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
