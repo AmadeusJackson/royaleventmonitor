@@ -2549,3 +2549,88 @@ body.st-dragging, body.st-dragging * { cursor:grabbing !important; user-select:n
 .pm-c.pm-sfb.moving { opacity:.85; box-shadow:0 0 0 3px var(--accent); cursor:grabbing; }
 .pm-c.pm-sfb.st-pv { box-shadow:inset 0 0 0 100px color-mix(in srgb, var(--accent) 30%, transparent), 0 0 0 0 transparent; }
 @media (max-width:700px) { .pm-c.pm-sfb { padding-left:11px; } .pm-c.pm-sfb::before { width:5px; } .sf-h { font-size:.85em; } }
+
+/* ===== Admin tab, page locks, preview as member ===== */
+  #adminView { position:fixed; inset:0; box-sizing:border-box; z-index:40; padding-top:var(--toolbar-h,0px); background:var(--bg); color:var(--text); font-family:var(--font); font-size:calc(15px * var(--ts,1)); overflow-y:auto; overflow-x:hidden; }
+  #adminView[hidden] { display:none; }
+  #adminView .tm-wrap { padding:12px; display:flex; flex-direction:column; gap:12px; max-width:1500px; margin:0 auto; }
+  #adminView .tm-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:start; }
+  #adminView .tm-wide { grid-column:1 / -1; }
+  #adminView h2 { margin:0 0 4px; font-size:1.05em; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); font-weight:800; }
+  #adminView h3 { margin:0 0 6px; font-size:.95em; font-weight:800; }
+  #adminView .tm-help { color:var(--mute); margin:0 0 10px; line-height:1.35; overflow-wrap:anywhere; }
+  #adminView .tm-follow { background:var(--panel); border:var(--bw,1px) solid var(--accent); border-radius:min(var(--radius),6px); padding:10px 12px; font-weight:700; overflow-wrap:anywhere; }
+  #adminView .tm-follow[hidden] { display:none; }
+  #adminView .tm-now { margin:0 0 10px; line-height:1.4; overflow-wrap:anywhere; }
+  #adminView .tm-btns, #adminView .tm-setrow { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
+  #adminView button { font:inherit; font-size:.95em; background:var(--btn-bg); color:var(--btn-text); border:1px solid transparent; border-radius:min(var(--radius),6px); padding:7px 12px; cursor:pointer; text-align:center; white-space:normal; overflow-wrap:anywhere; }
+  #adminView button:hover:not(:disabled) { border-color:var(--accent); }
+  #adminView button:disabled { opacity:.45; cursor:default; }
+  #adminView button.pri { background:var(--accent); color:var(--accent-text); font-weight:800; }
+  #adminView select, #adminView .tm-setrow input { font:inherit; background:var(--field); color:var(--text); border:1px solid var(--line); border-radius:min(var(--radius),6px); padding:7px 8px; min-width:0; max-width:100%; }
+  #adminView .tm-set label, #adminView .tm-filters label { display:block; color:var(--mute); font-size:.9em; font-weight:700; margin-bottom:4px; }
+  #adminView .tm-setrow select, #adminView .tm-setrow input { flex:1 1 12em; min-width:0; }
+  #adminView .tm-sw { display:flex; gap:10px; align-items:flex-start; margin-top:10px; cursor:pointer; }
+  #adminView .tm-sw input { width:auto; margin-top:.3em; flex:none; accent-color:var(--accent); }
+  #adminView .tm-sw span { display:flex; flex-direction:column; gap:2px; min-width:0; overflow-wrap:anywhere; }
+  #adminView .tm-sw small { color:var(--mute); font-size:.9em; }
+  #adminView .tm-box { border:1px solid var(--line); border-radius:min(var(--radius),6px); padding:10px; margin-bottom:10px; background:color-mix(in srgb, var(--bg) 35%, transparent); }
+  #adminView .tm-box:last-child { margin-bottom:0; }
+  #adminView .tm-row { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; padding:5px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+  #adminView .tm-box .tm-row:first-of-type, #adminView #tmMem > .tm-row:first-child { border-top:0; }
+  #adminView .tm-row > span, #adminView .tm-mute { color:var(--mute); font-size:.92em; }
+  #adminView .tm-mrow { justify-content:space-between; align-items:center; }
+  #adminView .tm-mrow > div { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1 1 14em; }
+  #adminView .tm-mbtns { display:flex; gap:6px; flex-wrap:wrap; }
+  #adminView .tm-badge { display:inline-block; background:var(--accent); color:var(--accent-text); font-size:.72em; font-weight:900; letter-spacing:.1em; padding:1px 6px; border-radius:3px; vertical-align:middle; }
+  #adminView .tm-empty { color:var(--mute); padding:4px 0; }
+  #adminView .tm-filters { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:8px; }
+  #adminView .tm-filters label { flex:1 1 12em; }
+  #adminView .tm-filters select { width:100%; box-sizing:border-box; }
+  #adminView .tm-msg { min-height:1.2em; margin:0 0 6px; font-weight:700; overflow-wrap:anywhere; }
+  #adminView .tm-msg:empty { display:none; }
+  #adminView .tm-h { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; justify-content:space-between; padding:8px 0; border-top:1px solid var(--line); }
+  #adminView #tmHist > .tm-h:first-child { border-top:0; }
+  #adminView .tm-hmain { flex:1 1 20em; min-width:0; }
+  #adminView .tm-hwho { display:flex; flex-wrap:wrap; gap:2px 10px; align-items:baseline; }
+  #adminView .tm-area { color:var(--accent); font-size:.85em; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+  #adminView .tm-when { color:var(--mute); font-size:.9em; }
+  #adminView .tm-htxt { margin-top:2px; line-height:1.35; overflow-wrap:anywhere; }
+  @media (max-width:1000px) { #adminView .tm-grid { grid-template-columns:minmax(0,1fr); } }
+  @media (max-width:700px) { #adminView .tm-wrap { padding:8px; } .followchip { max-width:100%; flex:1 1 100%; order:5; } }
+@media (pointer:coarse) { #adminView :is(button,select,input:not([type=checkbox])) { min-height:40px; min-width:40px; } }
+#teamView .tm-lock, #adminView .tm-lock { color:var(--mute); background:var(--field); border:1px dashed var(--line); border-radius:6px; padding:8px 10px; margin:0 0 10px; line-height:1.35; overflow-wrap:anywhere; }
+#teamView .tm-lock[hidden], #teamView .tm-btns[hidden], #teamView .tm-set[hidden], #teamView .tm-card[hidden] { display:none; }
+#teamView .tm-lock .linkb { background:none; border:none; padding:0; color:var(--accent); text-decoration:underline; cursor:pointer; font:inherit; min-height:0; }
+.tm-badge.tm-adm { background:var(--accent); color:var(--accent-text); }
+#adminView .feat { cursor:pointer; padding:10px 4px; }
+#adminView .feat b, #adminView .feat span { white-space:normal; overflow-wrap:anywhere; }
+#adminView .adm-keyrow { display:flex; align-items:center; gap:10px; margin:0 0 12px; flex-wrap:wrap; }
+#adminView .adm-dots { font-family:var(--mono, monospace); font-size:1.15em; letter-spacing:.08em; background:var(--field); border:1px solid var(--line); border-radius:6px; padding:7px 12px; min-width:10em; max-width:100%; overflow-wrap:anywhere; user-select:none; }
+.adm-eye { display:inline-flex; align-items:center; justify-content:center; width:40px; height:36px; padding:0; border-radius:6px; border:1px solid var(--line); background:var(--btn-bg); color:var(--btn-text); cursor:pointer; flex:none; touch-action:none; -webkit-user-select:none; user-select:none; }
+.adm-eye:active, .adm-eye:focus-visible { border-color:var(--accent); }
+.lg-adm { display:flex; gap:8px; align-items:center; }
+.lg-adm input { flex:1 1 auto; min-width:0; }
+dialog.adm-dlg { max-width:min(440px, 94vw); }
+dialog.adm-dlg h2 { margin:0 0 6px; }
+dialog.adm-dlg .hint { color:var(--mute); line-height:1.4; margin:0 0 6px; overflow-wrap:anywhere; }
+dialog.adm-dlg .err { color:#ff6b6b; min-height:18px; margin-top:10px; overflow-wrap:anywhere; }
+dialog.adm-dlg .adm-btns { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:10px; }
+dialog.adm-dlg button.pri { border-color:var(--accent); }
+.adm-prev { display:inline-flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text); cursor:pointer; padding:2px 8px; white-space:nowrap; flex:none; position:relative; }
+.adm-prev[hidden] { display:none; }
+.adm-prev input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
+.adm-prev i { width:34px; height:19px; border-radius:10px; background:var(--field); border:1px solid var(--line); position:relative; flex:none; transition:background .15s; }
+.adm-prev i::after { content:""; position:absolute; top:2px; left:2px; width:13px; height:13px; border-radius:50%; background:var(--mute); transition:transform .15s, background .15s; }
+.adm-prev input:checked + i { background:var(--accent); border-color:var(--accent); }
+.adm-prev input:checked + i::after { transform:translateX(15px); background:var(--accent-text); }
+.adm-prev input:focus-visible + i { outline:2px solid var(--text); outline-offset:2px; }
+@media (max-width:700px) { .adm-prev span { white-space:normal; max-width:7em; line-height:1.1; } }
+#admStrip { position:fixed; left:50%; bottom:10px; transform:translateX(-50%); z-index:9000; display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center; max-width:min(96vw, 640px); background:var(--panel); color:var(--text); border:2px solid var(--accent); border-radius:10px; padding:8px 12px; box-shadow:0 6px 24px rgba(0,0,0,.45); font-size:13.5px; line-height:1.35; }
+#admStrip[hidden] { display:none; }
+#admStrip button { font:inherit; background:var(--accent); color:var(--accent-text); border:0; border-radius:6px; padding:6px 12px; cursor:pointer; font-weight:800; }
+#roBanner { position:fixed; left:50%; top:8px; transform:translateX(-50%); z-index:8000; max-width:min(94vw, 560px); background:var(--panel); color:var(--text); border:1px solid var(--accent); border-radius:999px; padding:5px 14px; font-size:13px; font-weight:700; text-align:center; line-height:1.3; pointer-events:none; box-shadow:0 3px 14px rgba(0,0,0,.35); }
+#roBanner[hidden] { display:none; }
+body.ro-data [data-pick], body.ro-showcase #shSec, body.ro-robot #rvEdit { pointer-events:none; opacity:.45; }
+body.ro-tasks #chk .ckb, body.ro-tracker #nextCard { cursor:default; }
+#ckView.ro-on :is(input,button,select,textarea):disabled, #batView.ro-on :is(input,button,select,textarea):disabled { opacity:.5; cursor:not-allowed; }

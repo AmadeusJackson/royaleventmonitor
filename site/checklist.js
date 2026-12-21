@@ -28,7 +28,7 @@
     el.classList.toggle('blinking', blinking());
   }
   el.addEventListener('click', e => {
-    const b = e.target.closest('.ckb'); if (!b) return;
+    const b = e.target.closest('.ckb'); if (!b || window.pageLocked?.('tasks')) return;
     if (b.dataset.k === 'item') { const it = C.items.find(i => i.id === b.dataset.id); if (it) it.ok = !it.ok; }
     else if (b.dataset.k === 'iss') { const it = C.issues.find(i => i.id === b.dataset.id); if (it) cycle(it); }
     else { const n = (prompt('What needs fixing?') || '').trim(); if (!n) return; C.issues.push({ id:'x' + Date.now(), name:n, st:'fix', t:Date.now() }); }

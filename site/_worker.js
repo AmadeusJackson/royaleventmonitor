@@ -8,6 +8,12 @@ const TEAM_KEY = '__team';               // activity rows written by team tools 
 const UNDO_MAX = 200000;                 // before/after copies are only kept for items up to this size
 const MAX_VALUE = 900000;          // bytes per saved item
 const SESSION_DAYS = 60;
+// pages an admin can lock to read-only, and the saved items each one writes (the live pit screen and shared settings are never locked)
+const PAGE_KEYS = { tracker: ['frcTracker.status.v1'], pitmap: ['frcPit.layouts.v1'], data: ['frcTracker.pick.v1'], schedule: ['frcTracker.drive.v1', 'frcStaff.v1'], tasks: ['frcChecklist'], batteries: ['frcBatteries'], robot: ['frcTracker.robot.v1'], showcase: ['frcTracker.show.v1'], team: [] };
+const PAGE_NAMES = Object.keys(PAGE_KEYS);
+const KEY_PAGE = {}; for (const pg of PAGE_NAMES) for (const k of PAGE_KEYS[pg]) KEY_PAGE[k] = pg;
+const isAdm = s => !!s && s.kind !== 'family' && !!s.admin;
+const ADMIN_ONLY = () => json({ error: 'Admins only.' }, 403);
 const MAX_FAILS = 8, FAIL_WINDOW = 15 * 60 * 1000;
 
 let ready = null;
@@ -30,6 +36,7 @@ const setup = db => ready || (ready = (async () => {
     db.prepare('CREATE TABLE IF NOT EXISTS invites (id INTEGER PRIMARY KEY AUTOINCREMENT, team TEXT NOT NULL, name TEXT NOT NULL, token TEXT NOT NULL UNIQUE, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, last_used_at INTEGER, uses INTEGER NOT NULL DEFAULT 0, revoked INTEGER NOT NULL DEFAULT 0)'),
     db.prepare('CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, team TEXT NOT NULL, to_name_id TEXT, text TEXT NOT NULL, from_name TEXT NOT NULL, created_at INTEGER NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS messages_team ON messages (team, id)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS team_locks (team TEXT NOT NULL, page TEXT NOT NULL, locked INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (team, page))'),
     db.prepare('CREATE TABLE IF NOT EXISTS team_pit (team TEXT PRIMARY KEY, name_id TEXT NOT NULL, name TEXT NOT NULL, set_by TEXT NOT NULL, set_at INTEGER NOT NULL)'),
   ]);
   // version number per saved item, used so two computers can never silently overwrite each other
@@ -47,6 +54,8 @@ const setup = db => ready || (ready = (async () => {
   if (!scols.includes('kind')) await db.prepare('ALTER TABLE sessions ADD COLUMN kind TEXT').run();   // null = full team member, 'family' = read-only
   if (!scols.includes('inv')) await db.prepare('ALTER TABLE sessions ADD COLUMN inv INTEGER').run();
   if (!tcols.includes('label')) await db.prepare('ALTER TABLE teams ADD COLUMN label TEXT').run();
+  if (!tcols.includes('admin_key')) await db.prepare('ALTER TABLE teams ADD COLUMN admin_key TEXT').run();   // plaintext on purpose: admins can reveal it in the Admin tab; only GET /api/tadmin/key returns it
+  if (!scols.includes('admin')) await db.prepare('ALTER TABLE sessions ADD COLUMN admin INTEGER NOT NULL DEFAULT 0').run();
 })().catch(e => { ready = null; throw e; }));
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -64,16 +73,26 @@ const pitInfo = (p, pres, now) => {
 };
 const membersQuery = (db, team, now) => db.prepare(`SELECT m.name_id, m.name,
   MAX(m.last_seen, COALESCE((SELECT MAX(p.seen) FROM presence p WHERE p.team = m.team AND (p.name_id = m.name_id OR p.name_id = m.name_id || char(1) || 'f')), 0)) AS last_seen,
-  (SELECT COUNT(*) FROM sessions s WHERE s.team = m.team AND lower(s.name) = m.name_id AND s.exp > ?) AS devices
-  FROM members m WHERE m.team = ? ORDER BY m.name`).bind(now, team);
+  (SELECT COUNT(*) FROM sessions s WHERE s.team = m.team AND lower(s.name) = m.name_id AND s.exp > ?) AS devices,
+  COALESCE((SELECT MAX(s.admin) FROM sessions s WHERE s.team = m.team AND lower(s.name) = m.name_id AND s.exp > ? AND s.kind IS NULL), 0) AS admin
+  FROM members m WHERE m.team = ? ORDER BY m.name`).bind(now, now, team);
 
 // messages for one person: addressed to them or to everyone, newest first, last 50
 const msgsFor = async (db, team, nameId, since) => (await db.prepare('SELECT id, to_name_id, text, from_name, created_at FROM messages WHERE team = ? AND id > ? AND (to_name_id IS NULL OR to_name_id = ?) ORDER BY id DESC LIMIT 50').bind(team, since, nameId).all()).results.map(x => ({ id: x.id, all: x.to_name_id == null, text: x.text, from: x.from_name, at: x.created_at }));
 
+// count a wrong guess against this address (shared with the team-login limit)
+async function bumpFail(db, ip, f, now) {
+  const fresh = !f || now - f.since >= FAIL_WINDOW;
+  await db.prepare('INSERT INTO fails (ip, n, since) VALUES (?, 1, ?) ON CONFLICT(ip) DO UPDATE SET n = ' + (fresh ? '1' : 'n + 1') + ', since = ' + (fresh ? '?' : 'since')).bind(...(fresh ? [ip, now, now] : [ip, now])).run();
+}
+const validKey = k => typeof k === 'string' && k.length >= 6 && k.length <= 64 && !/\s/.test(k);
+const locksFor = async (db, team) => { const o = {}; for (const r of (await db.prepare('SELECT page, locked FROM team_locks WHERE team = ?').bind(team).all()).results) if (r.locked) o[r.page] = 1; return o; };
+const adminLog = (db, team, name, text, now) => db.prepare('INSERT INTO activity (team, ts, name, k, text) VALUES (?, ?, ?, ?, ?)').bind(team, now, name, TEAM_KEY, 'Admin: ' + text);
+
 async function auth(req, env) {
   const m = /^Bearer ([a-f0-9]{48})$/.exec(req.headers.get('authorization') || '');
   if (!m) return null;
-  const s = await env.DB.prepare('SELECT team, name, exp, kind, inv FROM sessions WHERE sid = ?').bind(m[1]).first();
+  const s = await env.DB.prepare('SELECT team, name, exp, kind, inv, admin FROM sessions WHERE sid = ?').bind(m[1]).first();
   if (!s || s.exp < Date.now()) return null;
   return s;
 }
@@ -205,13 +224,20 @@ export default {
         if (!/^\d{1,5}$/.test(team)) return json({ error: 'Enter your team number (numbers only).' }, 400);
         if (!name || name.length > 40) return json({ error: 'Enter your name (up to 40 characters).' }, 400);
         if (!token) return json({ error: 'Enter your access token.' }, 400);
-        const t = await env.DB.prepare('SELECT token FROM teams WHERE team = ?').bind(String(+team)).first();
+        const t = await env.DB.prepare('SELECT token, admin_key FROM teams WHERE team = ?').bind(String(+team)).first();
+        const adminKey = b.adminKey == null ? '' : String(b.adminKey);
         // always compare something so a wrong team number and a wrong token look the same
         const ok = await same(token, t ? t.token : rid());
         if (!t || !ok) {
           const fresh = !f || now - f.since >= FAIL_WINDOW;
           await env.DB.prepare('INSERT INTO fails (ip, n, since) VALUES (?, 1, ?) ON CONFLICT(ip) DO UPDATE SET n = ' + (fresh ? '1' : 'n + 1') + ', since = ' + (fresh ? '?' : 'since')).bind(...(fresh ? [ip, now, now] : [ip, now])).run();
           return json({ error: 'Team number or access token is wrong.' }, 401);
+        }
+        // an admin key typed here makes this an admin session; a wrong one is refused and counts toward the same limit
+        let admin = 0;
+        if (t.admin_key && adminKey) {
+          if (!(await same(adminKey, t.admin_key))) { await bumpFail(env.DB, ip, f, now); return json({ error: 'Wrong admin key. Leave it blank to sign in as a normal member.' }, 401); }
+          admin = 1;
         }
         await env.DB.prepare('DELETE FROM fails WHERE ip = ?').bind(ip).run();
         const teamId = String(+team), nameId = name.toLowerCase();
@@ -222,9 +248,9 @@ export default {
         const sid = rid();
         await env.DB.batch([
           env.DB.prepare('DELETE FROM sessions WHERE exp < ?').bind(now),
-          env.DB.prepare('INSERT INTO sessions (sid, team, name, exp) VALUES (?, ?, ?, ?)').bind(sid, teamId, shown, now + SESSION_DAYS * 864e5),
+          env.DB.prepare('INSERT INTO sessions (sid, team, name, exp, admin) VALUES (?, ?, ?, ?, ?)').bind(sid, teamId, shown, now + SESSION_DAYS * 864e5, admin),
         ]);
-        return json({ sid, team: teamId, name: shown });
+        return json({ sid, team: teamId, name: shown, admin: !!admin, needsKey: !t.admin_key, locks: await locksFor(env.DB, teamId) });
       }
 
       if (url.pathname === '/api/invite/redeem' && req.method === 'POST') {
@@ -254,6 +280,7 @@ export default {
       // invite-link sessions are watch-only: they may read and sign out, nothing else
       if (s.kind === 'family' && !(url.pathname === '/api/logout' && req.method === 'POST') && !(req.method === 'GET' && url.pathname !== '/api/members' && url.pathname !== '/api/history' && !url.pathname.startsWith('/api/invites'))) return json({ error: 'Family links can only watch.' }, 403);
 
+      if ((url.pathname === '/api/invites' || /^\/api\/invites\/\d/.test(url.pathname)) && !isAdm(s)) return ADMIN_ONLY();
       if (url.pathname === '/api/invites') {
         if (req.method === 'GET') {
           const r = await env.DB.prepare('SELECT id, name, token, created_by, created_at, last_used_at, uses FROM invites WHERE team = ? AND revoked = 0 ORDER BY id DESC').bind(s.team).all();
@@ -286,6 +313,80 @@ export default {
         return json({ ok: true });
       }
 
+      // team admin: admin key, page locks, member admin rights. Every route re-checks the admin flag on the session row.
+      if (url.pathname.startsWith('/api/tadmin/')) {
+        const tp = url.pathname, db = env.DB;
+        const rb = async () => { try { const x = await req.json(); return x && typeof x === 'object' ? x : {}; } catch { return {}; } };
+        const ip = req.headers.get('cf-connecting-ip') || 'x';
+        const trow = await db.prepare('SELECT admin_key FROM teams WHERE team = ?').bind(s.team).first();
+        if (!trow) return json({ error: 'No such team.' }, 404);
+        if (tp === '/api/tadmin/me' && req.method === 'GET') return json({ admin: isAdm(s), keySet: !!trow.admin_key, locks: await locksFor(db, s.team) });
+        if (s.kind === 'family') return ADMIN_ONLY();
+        if (tp === '/api/tadmin/claim' && req.method === 'POST') {   // first key on a team that has none: atomic, the first to save wins
+          const b = await rb();
+          if (!validKey(b.key)) return json({ error: 'The admin key needs 6 to 64 characters with no spaces.' }, 400);
+          const r = await db.prepare('UPDATE teams SET admin_key = ? WHERE team = ? AND admin_key IS NULL').bind(b.key, s.team).run();
+          if (!r.meta.changes) return json({ error: 'Someone else just set the admin key. Enter it with "Enter admin key" to become an admin.', keySet: true }, 409);
+          await db.batch([db.prepare('UPDATE sessions SET admin = 1 WHERE sid = ?').bind(req.headers.get('authorization').slice(7)), adminLog(db, s.team, s.name, 'set the first admin key', now)]);
+          return json({ ok: true, admin: true, keySet: true });
+        }
+        if (tp === '/api/tadmin/elevate' && req.method === 'POST') {
+          const f = await db.prepare('SELECT n, since FROM fails WHERE ip = ?').bind(ip).first();
+          if (f && now - f.since < FAIL_WINDOW && f.n >= MAX_FAILS) return json({ error: 'Too many wrong tries. Wait 15 minutes and try again.' }, 429);
+          const b = await rb();
+          if (!trow.admin_key) return json({ error: 'This team has no admin key yet.', needsKey: true }, 409);
+          if (!(await same(String(b.key || ''), trow.admin_key))) { await bumpFail(db, ip, f, now); return json({ error: 'Wrong admin key.' }, 401); }
+          await db.batch([db.prepare('UPDATE sessions SET admin = 1 WHERE sid = ?').bind(req.headers.get('authorization').slice(7)), ...(f ? [db.prepare('DELETE FROM fails WHERE ip = ?').bind(ip)] : [])]);
+          return json({ ok: true, admin: true });
+        }
+        if (!isAdm(s)) return ADMIN_ONLY();
+        if (tp === '/api/tadmin/key') {
+          if (req.method === 'GET') return json({ key: trow.admin_key });
+          if (req.method === 'POST') {
+            const b = await rb();
+            if (!validKey(b.key)) return json({ error: 'The admin key needs 6 to 64 characters with no spaces.' }, 400);
+            await db.batch([
+              db.prepare('UPDATE teams SET admin_key = ? WHERE team = ?').bind(b.key, s.team),
+              db.prepare('UPDATE sessions SET admin = 0 WHERE team = ? AND sid <> ?').bind(s.team, req.headers.get('authorization').slice(7)),
+              adminLog(db, s.team, s.name, 'changed the admin key', now),
+            ]);
+            return json({ ok: true });
+          }
+        }
+        if (tp === '/api/tadmin/lock' && req.method === 'POST') {
+          const b = await rb();
+          const pages = b.all === true || b.page === 'all' ? PAGE_NAMES : PAGE_NAMES.includes(b.page) ? [b.page] : null;
+          if (!pages) return json({ error: 'Unknown page.' }, 400);
+          const on = b.locked ? 1 : 0;
+          await db.batch([
+            ...pages.map(pg => db.prepare('INSERT INTO team_locks (team, page, locked) VALUES (?, ?, ?) ON CONFLICT(team, page) DO UPDATE SET locked = excluded.locked').bind(s.team, pg, on)),
+            adminLog(db, s.team, s.name, (on ? 'locked ' : 'unlocked ') + (pages.length > 1 ? 'all pages' : 'the ' + pages[0] + ' page'), now),
+          ]);
+          return json({ ok: true, locks: await locksFor(db, s.team) });
+        }
+        if (tp === '/api/tadmin/member-admin' && req.method === 'POST') {
+          const b = await rb();
+          const target = String(b.name_id || '').trim().toLowerCase().slice(0, 60);
+          if (!target) return json({ error: 'Pick a person.' }, 400);
+          if (target === s.name.toLowerCase()) return json({ error: 'You cannot change your own admin status here.' }, 400);
+          const m = await db.prepare('SELECT name FROM members WHERE team = ? AND name_id = ?').bind(s.team, target).first();
+          if (!m) return json({ error: 'No such team member.' }, 404);
+          const on = b.admin ? 1 : 0;
+          await db.batch([
+            db.prepare('UPDATE sessions SET admin = ? WHERE team = ? AND lower(name) = ? AND kind IS NULL').bind(on, s.team, target),
+            adminLog(db, s.team, s.name, (on ? 'made ' : 'removed admin from ') + m.name + (on ? ' an admin' : ''), now),
+          ]);
+          return json({ ok: true });
+        }
+        if (tp === '/api/tadmin/signout-all' && req.method === 'POST') {
+          const me = req.headers.get('authorization').slice(7);
+          const r = await db.prepare('DELETE FROM sessions WHERE team = ? AND sid <> ?').bind(s.team, me).run();
+          await adminLog(db, s.team, s.name, 'signed out all other devices (' + (r.meta.changes || 0) + ')', now).run();
+          return json({ ok: true, devices: r.meta.changes || 0 });
+        }
+        return json({ error: 'Not found.' }, 404);
+      }
+
       if (url.pathname === '/api/logout' && req.method === 'POST') {
         await env.DB.prepare('DELETE FROM sessions WHERE sid = ?').bind(req.headers.get('authorization').slice(7)).run();
         return json({ ok: true });
@@ -306,6 +407,8 @@ export default {
           // "who is online and where": only written when something changed or a minute has passed
           env.DB.prepare('INSERT INTO presence (team, name_id, name, seen, view, role) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(team, name_id) DO UPDATE SET seen = excluded.seen, view = excluded.view, name = excluded.name, role = excluded.role WHERE presence.seen < excluded.seen - 55000 OR presence.view <> excluded.view OR presence.role IS NOT excluded.role').bind(s.team, pkey, s.name, now, view, role),
           pitQuery(env.DB, s.team),
+          env.DB.prepare('SELECT page FROM team_locks WHERE team = ? AND locked = 1').bind(s.team),
+          env.DB.prepare('SELECT admin_key IS NOT NULL AS ks FROM teams WHERE team = ?').bind(s.team),
         ];
         const r = await env.DB.batch(q);
         // messages piggyback on this poll: one cheap MAX(id) lookup, and the real query only when something new exists
@@ -318,7 +421,8 @@ export default {
         }
         const act = lastAct ? r[1].results : [];
         const pt = r[3].results[0];
-        return json({ rows: r[0].results.map(x => ({ key: x.k, value: x.v, ts: x.ts, ver: x.ver, by: x.by_name })), act, actMax: lastAct ? null : ((r[1].results[0] && r[1].results[0].id) || 0), pit: pt ? { name_id: pt.name_id, name: pt.name, set_at: pt.set_at, device: pt.device || null } : null, msgs, mmax, now });
+        return json({ rows: r[0].results.map(x => ({ key: x.k, value: x.v, ts: x.ts, ver: x.ver, by: x.by_name })), act, actMax: lastAct ? null : ((r[1].results[0] && r[1].results[0].id) || 0), pit: pt ? { name_id: pt.name_id, name: pt.name, set_at: pt.set_at, device: pt.device || null } : null, msgs, mmax, now,
+          adm: { admin: isAdm(s), keySet: !!(r[5].results[0] && r[5].results[0].ks), locks: Object.fromEntries(r[4].results.map(x => [x.page, 1])) } });
       }
 
       if (url.pathname === '/api/team' && req.method === 'GET') {
@@ -336,6 +440,7 @@ export default {
           return json({ msgs: await msgsFor(env.DB, s.team, s.name.toLowerCase(), Math.max(0, +url.searchParams.get('since') || 0)), now });
         }
         if (req.method === 'POST') {
+          if (!isAdm(s) && await env.DB.prepare('SELECT 1 FROM team_locks WHERE team = ? AND page = ? AND locked = 1').bind(s.team, 'team').first()) return json({ error: 'This page is locked to admins.' }, 403);
           let b; try { b = await req.json(); } catch { return json({ error: 'Bad request.' }, 400); }
           const text = String(b.text || '').replace(/\s+/g, ' ').trim();
           if (!text) return json({ error: 'Type a message first.' }, 400);
@@ -366,6 +471,7 @@ export default {
           return json({ pit: pitInfo(r[0].results[0], r[1].results, now), now });
         }
         if (req.method === 'PUT') {
+          if (!isAdm(s)) return ADMIN_ONLY();
           let b = {}; try { b = await req.json(); } catch {}
           const target = b && b.name_id != null ? String(b.name_id).trim().toLowerCase().slice(0, 60) : s.name.toLowerCase();
           const m = await env.DB.prepare('SELECT name_id, name FROM members WHERE team = ? AND name_id = ?').bind(s.team, target).first();
@@ -385,6 +491,7 @@ export default {
           return json({ ok: true, pit: { name_id: m.name_id, name: m.name, set_at: now, device } });
         }
         if (req.method === 'DELETE') {
+          if (!isAdm(s)) return ADMIN_ONLY();
           const prev = await env.DB.prepare('SELECT name FROM team_pit WHERE team = ?').bind(s.team).first();
           if (!prev) return json({ ok: true, pit: null });
           await env.DB.batch([
@@ -397,6 +504,7 @@ export default {
 
       // sign out every device of one teammate (not yourself: use Sign out for that)
       if (url.pathname === '/api/members/signout' && req.method === 'POST') {
+        if (!isAdm(s)) return ADMIN_ONLY();
         let b = {}; try { b = await req.json(); } catch {}
         const target = String(b.name_id || '').trim().toLowerCase().slice(0, 60);
         if (!target) return json({ error: 'Pick a person.' }, 400);
@@ -414,6 +522,7 @@ export default {
 
       // remove a teammate from the list (signs them out, clears their presence; nothing they saved is deleted; they reappear if they sign in again)
       if (url.pathname === '/api/members/remove' && req.method === 'POST') {
+        if (!isAdm(s)) return ADMIN_ONLY();
         let b = {}; try { b = await req.json(); } catch {}
         const target = String(b.name_id || '').trim().toLowerCase().slice(0, 60);
         if (!target) return json({ error: 'Pick a person.' }, 400);
@@ -433,13 +542,15 @@ export default {
       // change history (with before/after for undo, which the browser applies)
       if (url.pathname === '/api/history' && req.method === 'GET') {
         const limit = Math.min(100, Math.max(1, +url.searchParams.get('limit') || 50)), bid = Math.max(0, +url.searchParams.get('before_id') || 0);
+        const adm = isAdm(s);
         const r = await env.DB.prepare('SELECT id, ts, name, k, text, ("before" IS NOT NULL AND "after" IS NOT NULL) AS u, undone FROM activity WHERE team = ? AND k <> ? AND (? = 0 OR id < ?) ORDER BY id DESC LIMIT ?').bind(s.team, LIVE_KEY, bid, bid, limit).all();
-        return json({ rows: r.results.map(x => ({ id: x.id, ts: x.ts, name: x.name, k: x.k, text: x.text, undoable: !!x.u && !x.undone && SHARED_KEYS.has(x.k), undone: x.undone || null })), now });
+        return json({ rows: r.results.map(x => ({ id: x.id, ts: x.ts, name: x.name, k: x.k, text: x.text, undoable: !!x.u && !x.undone && SHARED_KEYS.has(x.k) && (adm || x.name === s.name), mine: x.name === s.name, undone: x.undone || null })), admin: adm, now });
       }
       { const hm = /^\/api\/history\/(\d{1,12})$/.exec(url.pathname);
         if (hm && req.method === 'GET') {
           const x = await env.DB.prepare('SELECT k, "before" AS b4, "after" AS af, undone FROM activity WHERE team = ? AND id = ?').bind(s.team, +hm[1]).first();
           if (!x || x.b4 == null || x.af == null) return json({ error: 'This change can no longer be undone.' }, 404);
+          if (!isAdm(s)) { const who = await env.DB.prepare('SELECT name FROM activity WHERE team = ? AND id = ?').bind(s.team, +hm[1]).first(); if (!who || who.name !== s.name) return json({ error: 'Only an admin can undo someone else\'s change.' }, 403); }
           return json({ k: x.k, before: x.b4, after: x.af, undone: x.undone || null });
         } }
 
@@ -449,6 +560,11 @@ export default {
         if (b.value.length > MAX_VALUE) return json({ error: 'Too big to save.' }, 413);
         const base = Math.max(0, +b.base | 0), live = b.key === LIVE_KEY, note = live ? '' : String(b.note || '').slice(0, 220);
         const undo = Math.max(0, +b.undo | 0);
+        if (!isAdm(s)) {   // locked pages are read-only for non-admins; undoing someone else's change is admin-only. Both checked before anything is written.
+          const pg = KEY_PAGE[b.key];
+          if (pg && await env.DB.prepare('SELECT 1 FROM team_locks WHERE team = ? AND page = ? AND locked = 1').bind(s.team, pg).first()) return json({ error: 'This page is locked to admins.' }, 403);
+          if (undo) { const u = await env.DB.prepare('SELECT name FROM activity WHERE id = ? AND team = ?').bind(undo, s.team).first(); if (!u || u.name !== s.name) return json({ error: 'Only an admin can undo someone else\'s change.' }, 403); }
+        }
         // look first: if somebody saved before us (or the item already exists for a first save) hand back what is there, nothing is written
         const cur0 = await env.DB.prepare('SELECT v, ts, ver FROM team_data WHERE team = ? AND k = ?').bind(s.team, b.key).first();
         const conflict = c => json({ conflict: true, value: c ? c.v : null, ver: c ? c.ver : 0, ts: c ? c.ts : 0 }, 409);

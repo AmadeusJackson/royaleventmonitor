@@ -59,7 +59,7 @@ window.staffDay = SD.day; window.staffTime = SD.t;
   const lc = t => String(t || '').trim().toLowerCase();
   const F = { sel:'', foc:'', selB:null, q:'', all:false, played:false, n:3, msg:'' };
   let undoS = [], redoS = [], msgT = 0, dr = null, ghost = null, just = 0;
-  const ro = () => { const m = window.teamMe && window.teamMe(); return !!(m && m.fam); };
+  const ro = () => { const m = window.teamMe && window.teamMe(); return !!(m && (m.fam || m.ro)); };
   const phone = () => matchMedia('(max-width:700px)').matches;
   const flat = () => { const o = {}; Object.keys(D.def).forEach(r => { o['def|' + r] = D.def[r]; }); Object.keys(D.ov).forEach(k => Object.keys(D.ov[k]).forEach(r => { o[k + '|' + r] = D.ov[k][r]; })); return o; };
   const setFlat = (id, v) => { const [k, r] = id.split('|'); if (k === 'def') { if (v === undefined) delete D.def[r]; else D.def[r] = v; } else { const o = D.ov[k] = D.ov[k] || {}; if (v === undefined) delete o[r]; else o[r] = v; if (!Object.keys(o).length) delete D.ov[k]; } };

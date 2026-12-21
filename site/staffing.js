@@ -23,7 +23,7 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} window.driveRepaint && window.driveRepaint(); };
   const rid = () => 'p' + Math.random().toString(36).slice(2, 8);
   const me = () => (window.teamMe && window.teamMe()) || null;
-  const isRO = () => { const m = me(); return !!(m && m.fam); };
+  const isRO = () => { const m = me(); return !!(m && (m.fam || m.ro)); };
   const open = () => !!(window.driveIsOpen && window.driveIsOpen());
   const T = { pd:'', pr:{}, selS:null, q:'', pq:'', pf:'all', focus:null, brush:null, flt:'all', tag:'', limit:30, played:false, follow:null, scrolled:false, sec2:'' };
   let ctx = null, QL = [], undoS = [], redoS = [], undoBar = null, undoT = 0, drag = null, justDragged = false, mem = [], onl = new Set(), memAt = 0, sheet = null, sig = '';

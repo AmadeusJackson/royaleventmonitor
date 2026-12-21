@@ -466,7 +466,7 @@ function openGL() { if (cfg.greenlight) window.open(cfg.greenlight, '_blank', 'n
 $('btnGL').onclick = openGL;
 let scoutOpen = false, batOpen = false;   // the Scouting tab (built further down)
 function syncViewTabs() {
-  const pit = !!window.pitIsOpen?.(), cur = window.teamIsOpen?.() ? 'team' : window.botIsOpen?.() ? 'bot' : window.showIsOpen?.() ? 'show' : window.driveIsOpen?.() ? 'drive' : window.ckIsOpen?.() ? 'chk' : batOpen ? 'bat' : scoutOpen ? 'scout' : pit ? 'pit' : 'match';
+  const pit = !!window.pitIsOpen?.(), cur = window.adminIsOpen?.() ? 'admin' : window.teamIsOpen?.() ? 'team' : window.botIsOpen?.() ? 'bot' : window.showIsOpen?.() ? 'show' : window.driveIsOpen?.() ? 'drive' : window.ckIsOpen?.() ? 'chk' : batOpen ? 'bat' : scoutOpen ? 'scout' : pit ? 'pit' : 'match';
   document.querySelectorAll('#viewTabs [data-view]').forEach(t => { const on = t.dataset.view === cur; t.classList.toggle('active', on); t.setAttribute('aria-selected', String(on)); if (on && t.offsetWidth) { const p = t.parentElement; p.scrollLeft = t.offsetLeft - (p.clientWidth - t.offsetWidth) / 2; } });   // phones: keep the open tab visible in the scrolling row
   document.querySelectorAll('.ctx-pit').forEach(e => { e.hidden = cur !== 'pit'; });
   document.querySelectorAll('.ctx-match').forEach(e => { e.hidden = cur !== 'match'; });
@@ -494,10 +494,10 @@ const FEATURES = [
 const OFF_BY_DEFAULT = ['sound', 'attract'];
 const feat = k => (OFF_BY_DEFAULT.includes(k) ? !!(cfg.features && cfg.features[k] === true) : !(cfg.features && cfg.features[k] === false)) && true;   // the robot sheet is 5842's own robot
 function applyFeatures() {
-  document.querySelectorAll('#viewTabs [data-view]').forEach(t => { const k = t.dataset.view; if (k !== 'match') t.hidden = !feat(k) || (k === 'team' && !window.teamTabOn?.()); });
+  document.querySelectorAll('#viewTabs [data-view]').forEach(t => { const k = t.dataset.view; if (k !== 'match') t.hidden = !feat(k) || (k === 'team' && !window.teamTabOn?.()) || (k === 'admin' && !window.admTabOn?.()); });
   const b = document.body;
   FEATURES.forEach(([k]) => b.classList.toggle('no-' + k, !feat(k)));
-  const cur = window.teamIsOpen?.() ? 'team' : window.botIsOpen?.() ? 'bot' : window.showIsOpen?.() ? 'show' : window.driveIsOpen?.() ? 'drive' : window.ckIsOpen?.() ? 'chk' : (typeof batOpen !== 'undefined' && batOpen) ? 'bat' : (typeof scoutOpen !== 'undefined' && scoutOpen) ? 'scout' : window.pitIsOpen?.() ? 'pit' : 'match';
+  const cur = window.adminIsOpen?.() ? 'admin' : window.teamIsOpen?.() ? 'team' : window.botIsOpen?.() ? 'bot' : window.showIsOpen?.() ? 'show' : window.driveIsOpen?.() ? 'drive' : window.ckIsOpen?.() ? 'chk' : (typeof batOpen !== 'undefined' && batOpen) ? 'bat' : (typeof scoutOpen !== 'undefined' && scoutOpen) ? 'scout' : window.pitIsOpen?.() ? 'pit' : 'match';
   if (cur !== 'match' && !feat(cur) && typeof VIEWS !== 'undefined') VIEWS.match();
   window.ckRedraw?.();
   const L = $('featList');
@@ -517,9 +517,10 @@ const VIEWS = {
   drive: () => { window.scoutSet?.(false); window.pitClose?.(); window.batSet?.(false); window.ckSet?.(false); window.showSet?.(false); window.driveSet?.(true); },
   show:  () => { window.scoutSet?.(false); window.pitClose?.(); window.batSet?.(false); window.ckSet?.(false); window.driveSet?.(false); window.showSet?.(true); }
 };
-VIEWS.team = () => { window.scoutSet?.(false); window.pitClose?.(); window.batSet?.(false); window.ckSet?.(false); window.driveSet?.(false); window.showSet?.(false); window.botSet?.(false); window.teamSet?.(true); };
-VIEWS.bot = () => { window.teamSet?.(false); window.scoutSet?.(false); window.pitClose?.(); window.batSet?.(false); window.ckSet?.(false); window.driveSet?.(false); window.showSet?.(false); window.botSet?.(true); };
-Object.keys(VIEWS).forEach(k => { if (k !== 'bot' && k !== 'team') { const f = VIEWS[k]; VIEWS[k] = () => { window.teamSet?.(false); window.botSet?.(false); f(); }; } });
+VIEWS.team = () => { window.adminSet?.(false); window.scoutSet?.(false); window.pitClose?.(); window.batSet?.(false); window.ckSet?.(false); window.driveSet?.(false); window.showSet?.(false); window.botSet?.(false); window.teamSet?.(true); };
+VIEWS.bot = () => { window.adminSet?.(false); window.teamSet?.(false); window.scoutSet?.(false); window.pitClose?.(); window.batSet?.(false); window.ckSet?.(false); window.driveSet?.(false); window.showSet?.(false); window.botSet?.(true); };
+VIEWS.admin = () => { window.scoutSet?.(false); window.pitClose?.(); window.batSet?.(false); window.ckSet?.(false); window.driveSet?.(false); window.showSet?.(false); window.botSet?.(false); window.teamSet?.(false); window.adminSet?.(true); };
+Object.keys(VIEWS).forEach(k => { if (k !== 'bot' && k !== 'team' && k !== 'admin') { const f = VIEWS[k]; VIEWS[k] = () => { window.adminSet?.(false); window.teamSet?.(false); window.botSet?.(false); f(); }; } });
 Object.keys(VIEWS).forEach(k => { if (k !== 'match') { const f = VIEWS[k]; VIEWS[k] = () => { if (feat(k)) f(); }; } });   // switched-off features can't be opened by shortcut either
 $('viewTabs').addEventListener('click', e => { const t = e.target.closest('[data-view]'); if (t && VIEWS[t.dataset.view]) VIEWS[t.dataset.view](); });
 ['status', 'pitStatus', 'title'].forEach(id => { const el = $(id); new MutationObserver(() => { el.title = el.textContent; }).observe(el, { childList:true, characterData:true, subtree:true }); });
@@ -931,7 +932,7 @@ syncOn(SKEY, () => { stat = JSON.parse(localStorage.getItem(SKEY)) || stat; rend
 // Nexus (live or simulated) only tells us when queuing is due; it never marks us queued for you.
 let inMatchNow = false;
 function toggleStatus() {
-  if (inMatchNow) return;
+  if (inMatchNow || window.pageLocked?.('tracker')) return;
   stat.v = stat.v === 'queue' ? 'pit' : 'queue'; stat.at = stat.v === 'queue' ? Date.now() : 0; saveStat(); render();
 }
 const fmtDur = min => LONGW() ? (min < 60 ? `${min} minute${min === 1 ? '' : 's'}` : `${Math.floor(min / 60)} hour${min < 120 ? '' : 's'} ${min % 60} minute${min % 60 === 1 ? '' : 's'}`)

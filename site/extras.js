@@ -686,7 +686,8 @@
       return d;
     } finally { clearTimeout(to); }
   };
-  window.teamMe = () => sess ? { name:sess.name, id:sess.name.toLowerCase(), team:sess.team, fam:isFam() } : null;
+  window.teamMe = () => sess ? { name:sess.name, id:sess.name.toLowerCase(), team:sess.team, fam:isFam(), ro:!isFam() && !!window.pageLocked?.('schedule'), admin:!isFam() && !!window.admRaw?.() } : null;
+  window.teamSid = () => sess && !isFam() ? sess.sid : '';
   window.teamCall = (path, opt) => sess ? call(path, opt) : Promise.reject(new Error('Not signed in to a team'));
 
   // Purple Warehouse access token (kept on the server only)
@@ -721,7 +722,7 @@
   const signOut = (silent, fromOther) => {
     clearTimeout(pollT); clearTimeout(pushT); const old = sess; sess = null;
     if (!fromOther) { try { localStorage.removeItem(SESS); localStorage.removeItem(STK); } catch {} }
-    S = { team:'', since:0, act:0, k:{} }; lastSig = ''; pit = null; pitKey = '~'; pitReady = false; paintFollow(); window.pitSyncFollow?.();
+    window.admApply?.(null); S = { team:'', since:0, act:0, k:{} }; lastSig = ''; pit = null; pitKey = '~'; pitReady = false; paintFollow(); window.pitSyncFollow?.();
     if (!silent && old && !fromOther) fetch('/api/logout', { method:'POST', headers:{ authorization:'Bearer ' + old.sid } }).catch(() => {});
     err.textContent = silent ? 'Signed out. Sign in again.' : ''; document.body.classList.remove('teamlogin'); paintSettings(); showGate();
   };
@@ -738,14 +739,14 @@
   };
   const go = async () => {
     err.textContent = '';
-    const team = $('lTeam').value.trim(), name = $('lName').value.trim(), token = $('lTok').value.trim();
+    const team = $('lTeam').value.trim(), name = $('lName').value.trim(), token = $('lTok').value.trim(), adminKey = $('lAdm') ? $('lAdm').value.trim() : '';
     if (!team || !name || !token) { err.textContent = 'Fill in all three boxes.'; return; }
     $('lGo').disabled = true; err.textContent = 'Signing in...';
     try {
-      const d = await call('/api/login', { method:'POST', body:JSON.stringify({ team, name, token }) });
+      const d = await call('/api/login', { method:'POST', body:JSON.stringify({ team, name, token, ...(adminKey ? { adminKey } : {}) }) });
       const prevTeam = g(LASTT) || String(cfg.team || '');
-      sess = { sid:d.sid, team:d.team, name:d.name }; s(SESS, JSON.stringify(sess)); s(STK, '');
-      $('lTok').value = ''; err.textContent = '';
+      sess = { sid:d.sid, team:d.team, name:d.name }; s(SESS, JSON.stringify(sess)); s(STK, ''); window.admApply?.({ admin:!!d.admin, keySet:!d.needsKey, locks:d.locks || {} });
+      $('lTok').value = ''; if ($('lAdm')) $('lAdm').value = ''; err.textContent = '';
       if (prevTeam && prevTeam !== d.team) {   // a different team than last time on this computer: nothing of the old team may stay or be uploaded
         wipeTeamData(d.team); s(LASTT, d.team); location.reload(); return;
       }
@@ -775,7 +776,10 @@
       const b0 = st ? st.base : (DEF[k] || null);
       if (st ? canon(cur) === canon(st.base) : ((k === '__shared' && emptyShared(cur)) || (b0 && canon(cur) === canon(b0)))) return;
       const pu = P(g(UNDOK)) || {}, u = pu[k] && Date.now() - pu[k].at < 60000 ? pu[k] : null;   // this save is an undo of an earlier change
-      const r = await call('/api/data', { method:'PUT', body:JSON.stringify({ key:k, value:cur, base:st ? st.ver : 0, note:k === LIVE ? '' : u ? u.note : summarize(k, b0, cur), ...(u ? { undo:u.id } : {}), ...(!st && (b0 || k === '__shared') ? { prev:b0 || JSON.stringify(Object.fromEntries(SHARED_CFG.map(f => [f, '']))) } : {}) }) });
+      if (window.pageLockedKey?.(k)) return;   // the page is locked to admins: this device never sends changes to it
+      let r;
+      try { r = await call('/api/data', { method:'PUT', body:JSON.stringify({ key:k, value:cur, base:st ? st.ver : 0, note:k === LIVE ? '' : u ? u.note : summarize(k, b0, cur), ...(u ? { undo:u.id } : {}), ...(!st && (b0 || k === '__shared') ? { prev:b0 || JSON.stringify(Object.fromEntries(SHARED_CFG.map(f => [f, '']))) } : {}) }) }); }
+      catch (e) { if (/locked to admins|Only an admin/.test(e.message)) { if (u) { delete pu[k]; s(UNDOK, JSON.stringify(pu)); } return; } throw e; }
       if (r.ok) { S.k[k] = { ver:r.ver, base:cur }; if (pu[k]) { delete pu[k]; s(UNDOK, JSON.stringify(pu)); } return; }
       if (r.value == null) { delete S.k[k]; continue; }
       const merged = m3(P(b0), P(cur), P(r.value), k);   // somebody saved first: keep both sets of changes
@@ -802,6 +806,7 @@
     try {
       const mid = P(g(MSGK)), d = await call('/api/data?since=' + S.since + '&a=' + S.act + '&r=' + myRole() + '&v=' + encodeURIComponent(myView()) + (isFam() ? '' : '&m=' + (mid && mid.team === sess.team ? mid.last : -1)));
       if ('pit' in d) setPit(d.pit);
+      if (d.adm) window.admApply?.(d.adm);
       if (!isFam()) gotMsgs(d);
       let changed = false;
       for (const r of d.rows) {
@@ -885,8 +890,9 @@
       <section class="dv-card tm-card" id="tmPit"><h2>Pit screen</h2>
         <p class="tm-help">Pick the one person whose screen is the pit screen. That screen's event, demo or live mode and demo match are copied by every other signed-in screen, so the whole team sees what the pit sees. With nobody picked, every team screen shares what it shows and family screens follow.</p>
         <div id="tmPitNow" class="tm-now"></div>
-        <div class="tm-btns"><button type="button" id="tmImPit" class="pri">I'm the pit</button><button type="button" id="tmNotPit">Stop being the pit</button></div>
-        <div class="tm-set"><label for="tmPitSel">Make someone else the pit</label><div class="tm-setrow"><select id="tmPitSel"></select><button type="button" id="tmPitSet">Set</button></div></div>
+        <div class="tm-lock" id="tmPitLock" hidden>Admins only: an admin chooses who the pit is, in the Admin tab.</div>
+        <div class="tm-btns" id="tmPitBtns"><button type="button" id="tmImPit" class="pri">I'm the pit</button><button type="button" id="tmNotPit">Stop being the pit</button></div>
+        <div class="tm-set" id="tmPitSetBox"><label for="tmPitSel">Make someone else the pit</label><div class="tm-setrow"><select id="tmPitSel"></select><button type="button" id="tmPitSet">Set</button></div></div>
         <label class="tm-sw"><input type="checkbox" id="tmFollowSw"><span><b>Follow the pit screen on this device</b><small id="tmFollowNote"></small></span></label>
       </section>
       <section class="dv-card tm-card" id="tmOnline"><h2>Who's online</h2>
@@ -895,10 +901,11 @@
         <div class="tm-box"><h3>Family mode <span id="tmOnFamN"></span></h3><div id="tmOnFam"></div></div>
       </section>
       <section class="dv-card tm-card" id="tmMembers"><h2>Team members</h2>
-        <p class="tm-help">Everyone who has signed in to your team. Signing out a person's devices makes them enter the access token again. It does not delete anything they saved.</p>
+        <p class="tm-help">Everyone who has signed in to your team. Admins sign people out or remove them from the Admin tab.</p>
+        <div class="tm-lock" id="tmAdmNote"></div>
         <div id="tmMem"></div>
       </section>
-      <section class="dv-card tm-card tm-wide" id="tmInv"><h2>Family links</h2>
+      <section class="dv-card tm-card tm-wide" id="tmInv" hidden><h2>Family links</h2>
         <p class="tm-help">Type a name and press Generate. Whoever opens the link is signed in as that name and sees Family view, watch only, with no access token to type. Anyone who has the link can watch as that person, so send it only to them. If a link is lost or shared, revoke it and that person's devices are signed out at once.</p>
         <div class="tm-set"><label for="tmInvName">Name</label><div class="tm-setrow"><input type="text" id="tmInvName" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Grandma Sue" data-lpignore="true" data-1p-ignore="true"><button type="button" id="tmInvGo" class="pri">Generate</button></div></div>
         <div class="tm-msg" id="tmInvMsg" role="status"></div>
@@ -966,7 +973,7 @@
   $('tmImPit').onclick = () => pitAct('PUT', { device:devId() });
   $('tmNotPit').onclick = () => pitAct('DELETE');
   $('tmPitSet').onclick = () => { const v = $('tmPitSel').value; if (v === '__none') pitAct('DELETE'); else if (v) pitAct('PUT', v === meId() ? { name_id:v, device:devId() } : { name_id:v }); };
-  const msg = t => { const m = $('tmMsg'); if (m) m.textContent = t || ''; };
+  const msg = t => { const m = $('tmMsg'); if (m) m.textContent = t || ''; }, msgTm = msg;
   // family links
   const invMsg = t => { const m = $('tmInvMsg'); if (m) m.textContent = t || ''; };
   const invUrl = t => location.origin + '/?invite=' + t;
@@ -1007,17 +1014,20 @@
     $('tmPitNow').innerHTML = pit
       ? `<b>${esc(pit.name)}${pit.name_id === me ? ' (you)' : ''}</b> is the pit screen, since ${esc(HM.format(new Date(pit.set_at)))} (${ago(pit.set_at)}).<br>${pit.online ? 'Their screen is online now.' : 'Their screen is offline' + (pit.seen ? ', last seen ' + ago(pit.seen) : '') + '. Other screens keep showing the last thing it sent.'}${liveNote() ? '<br>' + esc(liveNote()) + '.' : ''}`
       : 'Nobody is the pit right now.';
+    const adm = !!window.isAdminEff?.();
+    $('tmPitBtns').hidden = !adm; $('tmPitSetBox').hidden = !adm; $('tmPitLock').hidden = adm; $('tmInv').hidden = !adm;
     $('tmImPit').disabled = isP; $('tmNotPit').disabled = !isP;
     const sel = $('tmPitSel'), cur = sel.value;
     sel.innerHTML = '<option value="">Choose a person...</option>' + (pit ? '<option value="__none">Nobody (clear the pit)</option>' : '') + members.filter(m => !pit || m.name_id !== pit.name_id).map(m => `<option value="${esc(m.name_id)}">${esc(m.name)}${m.name_id === me ? ' (you)' : ''}${online.some(o => o.name.toLowerCase() === m.name_id && o.role === 'team') ? ' - online' : ''}</option>`).join('');
     if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
-    const row = o => `<div class="tm-row"><b>${esc(o.name)}${o.name.toLowerCase() === me ? ' (you)' : ''}</b>${pit && o.name.toLowerCase() === pit.name_id && o.role === 'team' ? ' <span class="tm-badge">PIT</span>' : ''}<span>${o.role === 'family' ? 'Family view' : o.view ? 'on ' + esc(o.view) : 'online'} &middot; ${ago(o.seen)}</span></div>`;
+    const isAdm = id => !!(members.find(x => x.name_id === id) || {}).admin;
+    const row = o => `<div class="tm-row"><b>${esc(o.name)}${o.name.toLowerCase() === me ? ' (you)' : ''}</b>${pit && o.name.toLowerCase() === pit.name_id && o.role === 'team' ? ' <span class="tm-badge">PIT</span>' : ''}${isAdm(o.name.toLowerCase()) ? ' <span class="tm-badge tm-adm">Admin</span>' : ''}<span>${o.role === 'family' ? 'Family view' : o.view ? 'on ' + esc(o.view) : 'online'} &middot; ${ago(o.seen)}</span></div>`;
     const tm = online.filter(o => o.role !== 'family'), fm = online.filter(o => o.role === 'family');
     $('tmOnTeam').innerHTML = tm.length ? tm.map(row).join('') : '<div class="tm-empty">Nobody on a team screen.</div>';
     $('tmOnFam').innerHTML = fm.length ? fm.map(row).join('') : '<div class="tm-empty">Nobody in family mode.</div>';
     $('tmOnTeamN').textContent = tm.length ? '(' + tm.length + ')' : ''; $('tmOnFamN').textContent = fm.length ? '(' + fm.length + ')' : '';
     $('tmMem').innerHTML = members.length ? members.map(m => { const you = m.name_id === me;
-      return `<div class="tm-row tm-mrow"><div><b>${esc(m.name)}${you ? ' (you)' : ''}</b>${pit && m.name_id === pit.name_id ? ' <span class="tm-badge">PIT</span>' : ''}<span>Last seen ${ago(m.last_seen)} &middot; ${m.devices} device${m.devices === 1 ? '' : 's'} signed in</span></div>${you ? '<span class="tm-mute">Use Sign out for yourself</span>' : `<span class="tm-mbtns"><button type="button" data-a="so" data-n="${esc(m.name_id)}"${m.devices ? '' : ' disabled'}>Sign out their devices</button> <button type="button" data-a="rm" data-n="${esc(m.name_id)}">Remove</button></span>`}</div>`; }).join('') : '<div class="tm-empty">Nobody yet.</div>';
+      return `<div class="tm-row tm-mrow"><div><b>${esc(m.name)}${you ? ' (you)' : ''}</b>${pit && m.name_id === pit.name_id ? ' <span class="tm-badge">PIT</span>' : ''}${m.admin ? ' <span class="tm-badge tm-adm">Admin</span>' : ''}<span>Last seen ${ago(m.last_seen)} &middot; ${m.devices} device${m.devices === 1 ? '' : 's'} signed in</span></div></div>`; }).join('') : '<div class="tm-empty">Nobody yet.</div>';
     // filters keep what is picked
     const pn = [...new Set(hNew.concat(hOld).map(r => r.name))].sort((a, b) => a.localeCompare(b)), fp = $('tmFPerson');
     fp.innerHTML = '<option value="">Everyone</option>' + pn.map(n => `<option value="${esc(n.toLowerCase())}">${esc(n)}</option>`).join(''); fp.value = pn.some(n => n.toLowerCase() === fPerson) ? fPerson : '';
@@ -1026,7 +1036,7 @@
       const lab = LABEL[r.k] || 'Other', txt0 = r.text.replace(/^(Pit screen|Settings|Checklist|Pit tasks|Batteries|Battery view|Queue status|Scouting picks|Drive team|Match prep|Showcase|Pit layouts|Robot sheet|Team tools|Team Hub tools): /, ''),
         txt = /^made a change$/.test(txt0) ? 'Changed something here (this older entry has no details saved).' : txt0;
       return `<div class="tm-h"><div class="tm-hmain"><div class="tm-hwho"><b>${esc(r.name)}</b><span class="tm-area">${esc(lab)}</span><span class="tm-when" title="${esc(new Date(r.ts).toLocaleString())}">${ago(r.ts)}</span></div><div class="tm-htxt">${esc(txt)}</div></div>`
-        + (r.undone ? `<span class="tm-mute">Undone by ${esc(r.undone)}</span>` : r.undoable ? `<button type="button" data-a="undo" data-id="${r.id}">Undo</button>` : '<span class="tm-mute">Cannot be undone</span>') + '</div>'; }).join('')
+        + (r.undone ? `<span class="tm-mute">Undone by ${esc(r.undone)}</span>` : r.undoable && (adm || r.mine) ? `<button type="button" data-a="undo" data-id="${r.id}">Undo</button>` : r.undoable ? '<span class="tm-mute">Only an admin can undo this</span>' : '<span class="tm-mute">Cannot be undone</span>') + '</div>'; }).join('')
       : `<div class="tm-empty">${hNew.length || hOld.length ? 'No changes match those filters.' : 'No changes yet.'}</div>`;
     $('tmMore').hidden = !hMore;
   }
@@ -1037,7 +1047,7 @@
   async function teamPanel(force) {
     if (!sess || !tOpen || (teamBusy && !force) || document.hidden) return; teamBusy = true;
     try {
-      const [d, h, iv] = await Promise.all([call('/api/team'), call('/api/history?limit=100'), call('/api/invites').catch(() => null)]);
+      const [d, h, iv] = await Promise.all([call('/api/team'), call('/api/history?limit=100'), window.isAdminEff?.() ? call('/api/invites').catch(() => null) : null]);
       if (iv) { invites = iv.invites || []; paintInv(); }
       online = d.online || []; members = d.members || []; applyPit(d.pit);
       hNew = h.rows; const low = hNew.length ? hNew[hNew.length - 1].id : 0; hOld = hOld.filter(r => r.id < low);
@@ -1046,6 +1056,7 @@
     } catch (e) { if (sess) msg('Could not load the team list (' + e.message + ').'); } finally { teamBusy = false; }
   }
   setInterval(() => teamPanel(), 6000);
+  addEventListener('adm-changed', () => { if (tOpen) { paintTeam(); teamPanel(true); } });
   $('tmMore').onclick = async () => {
     const all = hNew.concat(hOld), last = all.length ? all[all.length - 1].id : 0;
     try { const h = await call('/api/history?limit=100&before_id=' + last); hOld = hOld.concat(h.rows); hMore = h.rows.length >= 100; paintTeam(); } catch (e) { msg('Could not load older changes (' + e.message + ').'); }
@@ -1060,11 +1071,12 @@
     if (canon(cur) === canon(after)) return before;   // plain-text items (battery view): only if nobody changed it since
     return canon(cur) === canon(before) ? cur : null;
   }
-  async function undoRow(id, btn) {
-    const row = hNew.concat(hOld).find(r => r.id === id); if (!row) return;
+  async function undoRow(id, btn, rowArg, sayArg) {
+    const row = rowArg || hNew.concat(hOld).find(r => r.id === id); if (!row) return;
+    const msg = sayArg || msgTm;   // the Admin tab passes its own message line and the row it shows
     const lab = LABEL[row.k] || 'Other', txt = row.text.startsWith(lab + ': ') ? row.text.slice(lab.length + 2) : row.text;
     if (!confirm('Undo ' + row.name + "'s change?\n\n" + lab + ': ' + txt + '\n\nOnly this change is reverted. Anything saved after it stays.')) return;
-    btn.disabled = true; msg('Undoing...');
+    if (btn) btn.disabled = true; msg('Undoing...');
     try {
       const d = await call('/api/history/' + id);
       if (!ALL.includes(d.k)) throw new Error('This kind of change cannot be undone');
@@ -1079,28 +1091,15 @@
       const left = (P(g(UNDOK)) || {})[d.k];
       msg(left ? 'Undone on this computer. It will reach your team as soon as the connection is back.' : 'Undid ' + row.name + "'s change: " + txt + '.');
       if (!left) showToast('Undid ' + row.name + "'s change: " + txt, true);
-      await teamPanel(true);
+      await teamPanel(true); window.admRefresh?.();
     } catch (e) { msg('Could not undo: ' + e.message); }
-    finally { btn.disabled = false; }
+    finally { if (btn) btn.disabled = false; }
   }
+  window.teamUndoRow = undoRow;
   tv.addEventListener('click', async e => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
     if (b.dataset.a === 'undo') undoRow(+b.dataset.id, b);
-    else if (b.dataset.a === 'rm') {
-      const m = members.find(x => x.name_id === b.dataset.n); if (!m) return;
-      if (!confirm('Remove ' + m.name + ' from the team list?\n\nThey are signed out on every device. Nothing they saved is deleted. They show up again if they sign in with the team access token.')) return;
-      b.disabled = true;
-      try { await call('/api/members/remove', { method:'POST', body:JSON.stringify({ name_id:m.name_id }) }); msg('Removed ' + m.name + '.'); await teamPanel(true); }
-      catch (er) { msg('Could not remove them: ' + er.message); b.disabled = false; }
-    }
-    else if (b.dataset.a === 'so') {
-      const m = members.find(x => x.name_id === b.dataset.n); if (!m) return;
-      if (!confirm('Sign out all of ' + m.name + "'s devices?\n\nThey will have to enter the team access token again. Nothing they saved is deleted.")) return;
-      b.disabled = true;
-      try { const d = await call('/api/members/signout', { method:'POST', body:JSON.stringify({ name_id:m.name_id }) }); msg('Signed out ' + m.name + (d.devices ? ' (' + d.devices + ' device' + (d.devices === 1 ? '' : 's') + ').' : ' (no devices were signed in).')); await teamPanel(true); }
-      catch (er) { msg('Could not sign them out: ' + er.message); b.disabled = false; }
-    }
-  });
+    });
 
   // invite link (?invite=TOKEN): signs this device in as the invited name, watch only, and opens Family view
   const stripInvite = () => { try { const u = new URL(location.href); u.searchParams.delete('invite'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch {} };

@@ -20,6 +20,7 @@
     <button class="viewtab" id="btnBot" role="tab" data-view="bot" type="button" title="Robot stats (R)">Robot Stats</button>
     <button class="viewtab" id="btnShow" role="tab" data-view="show" type="button" title="Team showcase (W)">Showcase</button>
     <button class="viewtab" id="btnTeam" role="tab" data-view="team" type="button" title="Team Hub: pit screen, who is online, change history (U)" hidden>Team Hub</button>
+    <button class="viewtab" id="btnAdmin" role="tab" data-view="admin" type="button" title="Admin tools: admin key, page locks, members, undo" hidden>Admin</button>
     <!-- More tabs: add <button class="viewtab" role="tab" data-view="name"> here and a handler in VIEWS (script). -->
   </nav>
 
@@ -88,6 +89,7 @@
 <div id="hdrZone"></div>
 <section id="fanView" hidden aria-label="Family view"></section>
 <section id="teamView" hidden aria-label="Team"></section>
+<section id="adminView" hidden aria-label="Admin"></section>
 <div id="scIdent" hidden><div class="box"><div class="num"></div><div class="lbl"></div><div class="pick"></div></div></div>
 <button id="hdrHandle" type="button" title="Show menu" aria-label="Show menu"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
 
@@ -377,6 +379,8 @@
   <label for="lTeam">Team number</label><input id="lTeam" inputmode="numeric" autocomplete="off" placeholder="e.g. 5842">
   <label for="lName">Your name</label><input id="lName" autocomplete="off" placeholder="First name">
   <label for="lTok">Access token</label><input id="lTok" type="text" class="secret" data-lpignore="true" data-1p-ignore="true" data-form-type="other" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Ask your team lead">
+  <label for="lAdm">Admin key (leave blank for a normal login)</label>
+  <div class="lg-adm"><input id="lAdm" type="text" class="secret" data-lpignore="true" data-1p-ignore="true" data-form-type="other" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Only admins need this"><button type="button" class="adm-eye" id="lAdmEye" aria-label="Hold to show the admin key" title="Hold to show">&#128065;</button></div>
   <div class="err" id="lErr" style="min-height:18px;margin-top:10px"></div>
   <div style="display:flex;justify-content:flex-end;margin-top:10px"><button type="button" id="lGo" style="border-color:var(--accent)">Sign in</button></div>
   <div class="lgfoot"><div class="lgby">Brought to you by 5842 Royal Robotics</div><div class="lgicons">
@@ -518,5 +522,6 @@
 <script src="driveteam.js?v=BUILD"></script>
 <script src="staffing.js?v=BUILD"></script>
 <script src="extras.js?v=BUILD"></script>
+<script src="admin.js?v=BUILD"></script>
 </body>
 </html>
