@@ -43,13 +43,15 @@ window.staffDay = SD.day; window.staffTime = SD.t;
     $('ourDrive').innerHTML = key ? ROLES.map(([r, n]) => who(r, key) ? `<i>${n}</i><b>${bx(sn(who(r, key)))}</b>` : '').join('') : '';
     const pl = key && D.plan && D.plan[key] ? String(D.plan[key]).trim() : ''; $('ourPlan').innerHTML = pl ? '<b>Plan</b> ' + bx(pl) : '';
     const nm = mine().find(m => m.key === key), ps = window.pitSafety ? window.pitSafety() : null, sf = ps ? ps.name : '', st = $('safety'), mt = ps && ps.t && SD.multi() ? ps.t : 0; st.hidden = !sf;
-    $('safetyTxt').innerHTML = sf ? '<small>Safety' + (mt ? ' \u00b7 ' + bx(SD.t(mt).split(' ')[0]) : '') + '</small><b>' + bx(sf) + '</b>' : '';
+    $('safetyTxt').innerHTML = sf ? '<small>Safety' + (mt ? ' \u00b7 ' + bx(SD.t(mt).split(' ')[0]) : '') + '</small><b>' + bx(sn(sf)) + '</b>' : '';
     st.style.setProperty('--sl', Math.max(.55, Math.min(1, 13 / Math.max(1, sf.length))).toFixed(2));
     if (key && nm && SD.multi() && whenSched(nm)) $('ourDrive').innerHTML = '<i>Day</i><b>' + bx(SD.day(whenSched(nm))) + '</b>' + $('ourDrive').innerHTML;
   }
   window.driveRepaint = () => paint();
   window.driveSync = k => { key = k; paint(); if (open && document.activeElement?.id !== 'dvPlan') { if (window.staffSec && window.staffSec() !== 'drive') window.staffTick?.(); else draw(); } };
   window.driveRedraw = () => { if (open) draw(); };
+  window.driveHas = name => { const k = lc(name); return !!k && (ROLES.some(([r]) => (D.roster[r] || []).some(n => lc(n) === k) || lc(D.def[r] || '') === k) || Object.keys(D.ov || {}).some(m => Object.keys(D.ov[m] || {}).some(r => lc(D.ov[m][r] || '') === k))); };
+  window.driveForget = name => { const k = lc(name); if (!k) return; ROLES.forEach(([r]) => { D.roster[r] = (D.roster[r] || []).filter(n => lc(n) !== k); if (lc(D.def[r] || '') === k) D.def[r] = ''; }); D.pool = (D.pool || []).filter(n => lc(n) !== k); Object.keys(D.ov || {}).forEach(m => { Object.keys(D.ov[m] || {}).forEach(r => { if (lc(D.ov[m][r] || '') === k) delete D.ov[m][r]; }); if (!Object.keys(D.ov[m]).length) delete D.ov[m]; }); save(); if (open) draw(); };
   window.driveData = () => ({ D, who, key: () => key, ROLES, ROLES2 });   // read-only use by the staffing board
   view.addEventListener('input', e => { if (e.target.id !== 'dvPlan' || !key) return; D.plan = D.plan || {}; D.plan[key] = e.target.value; const keep = new Set(mine().filter(m => !done(m)).map(m => m.key)); Object.keys(D.plan).forEach(k => { if (!keep.has(k) && k !== key) delete D.plan[k]; }); save(); paint(); });
 
@@ -205,26 +207,37 @@ window.staffDay = SD.day; window.staffTime = SD.t;
     if ((e.key === 'Delete' || e.key === 'Backspace') && F.selB && !pick && !ro()) { e.preventDefault(); const s = F.selB, ms = mine(); F.selB = null; act('Cleared ' + who(s.r, ms[s.x0].key) + ' from ' + (s.x1 - s.x0 + 1) + ' match' + (s.x1 > s.x0 ? 'es' : ''), () => { for (let x = s.x0; x <= s.x1; x++) put(ms[x].key, s.r, ''); }); }
   });
   // drag: paint a person down a column from a name chip, or resize a block by its bottom edge
-  const cellAtPt = (x, y) => { const t = document.elementFromPoint(x, y), c = t && t.closest ? t.closest('.dg-cell') : null; return c && view.contains(c) ? c : null; };
+  const cellAtPt = (x, y) => { const c = document.elementsFromPoint(x, y).find(q => q.classList && q.classList.contains('dg-cell')) || null; return c && view.contains(c) ? c : null; };
   const clearPv = () => view.querySelectorAll('.st-pv,.st-pvx').forEach(x => x.classList.remove('st-pv', 'st-pvx'));
+  const gridMs = () => { const ms = mine(), ni = ms.findIndex(m => !done(m)), nx = ni < 0 ? ms.length : ni; return ms.slice(F.played ? 0 : Math.max(0, nx - 1)); };   // the same rows the grid draws (data-x is an index into this list)
   const cellEl = (x, r) => view.querySelector(`.dg-cell[data-x="${x}"][data-r="${r}"]`);
-  const endDrag = () => { if (ghost) ghost.remove(); ghost = null; clearPv(); document.body.classList.remove('st-dragging'); view.querySelectorAll('.moving').forEach(x => x.classList.remove('moving')); };
+  const startDr = () => { if (!dr || dr.on) return; dr.on = true; document.body.classList.add('st-dragging'); ghost = document.createElement('div'); ghost.className = 'st-ghost'; document.body.appendChild(ghost); if (dr.el) { dr.el.classList.add('moving'); try { dr.el.setPointerCapture(dr.id); } catch {} } };
+  const endDrag = () => { if (dr && dr.timer) clearTimeout(dr.timer); if (ghost) ghost.remove(); ghost = null; clearPv(); document.body.classList.remove('st-dragging'); view.querySelectorAll('.moving').forEach(x => x.classList.remove('moving')); };
   view.addEventListener('pointerdown', e => {
     if (ro() || (e.button != null && e.button > 0) || e.target.closest('input,textarea,select') || (window.staffSec && window.staffSec() !== 'drive')) return;
-    const rs = e.target.closest('.dg-rs'), chip = !rs && !e.target.closest('.st-sch') && e.target.closest('[data-pn]');
+    const rs = e.target.closest('.dg-rs'), chip = !rs && !e.target.closest('.st-sch') && e.target.closest('[data-pn]'), blk = !rs && !chip && e.target.closest('.dg-blk'), touch = e.pointerType === 'touch';
     if (rs) { const b = rs.parentElement; dr = { kind:'rs', r:b.dataset.r, x0:+b.dataset.x0, x1:+b.dataset.x1, end:+b.dataset.x1, name:b.dataset.n, id:e.pointerId, el:b, sx:e.clientX, sy:e.clientY, on:false, stop:'' }; }
-    else if (chip && e.pointerType !== 'touch') dr = { kind:'paint', name:chip.dataset.pn, r:'', a:-1, path:[], id:e.pointerId, sx:e.clientX, sy:e.clientY, on:false, stop:'' };
+    else if (blk) { dr = { kind:'mv', r:blk.dataset.r, x0:+blk.dataset.x0, x1:+blk.dataset.x1, ts:+blk.dataset.x0, g:-1, name:blk.dataset.n, id:e.pointerId, el:blk, sx:e.clientX, sy:e.clientY, on:false, stop:'', touch, timer:0 }; }
+    else if (chip) dr = { kind:'paint', name:chip.dataset.pn, r:'', a:-1, path:[], id:e.pointerId, sx:e.clientX, sy:e.clientY, on:false, stop:'', touch, timer:0 };
+    if (dr && dr.touch) { const d = dr; d.timer = setTimeout(() => { if (dr === d && !d.on) { startDr(); if (navigator.vibrate) try { navigator.vibrate(15); } catch {} } }, 320); }
   });
+  document.addEventListener('touchmove', e => { if (dr && dr.on && e.cancelable) e.preventDefault(); }, { passive:false });
   document.addEventListener('pointermove', e => {
     if (!dr || e.pointerId !== dr.id) return;
-    if (!dr.on) { if (Math.hypot(e.clientX - dr.sx, e.clientY - dr.sy) < 5) return; dr.on = true; document.body.classList.add('st-dragging'); ghost = document.createElement('div'); ghost.className = 'st-ghost'; document.body.appendChild(ghost); if (dr.el) { dr.el.classList.add('moving'); try { dr.el.setPointerCapture(dr.id); } catch {} } }
+    if (!dr.on) { if (Math.hypot(e.clientX - dr.sx, e.clientY - dr.sy) < (dr.touch ? 10 : 5)) return; if (dr.touch) { clearTimeout(dr.timer); dr = null; return; } startDr(); }
     ghost.style.transform = `translate(${e.clientX + 12}px,${e.clientY + 12}px)`;
     const vr = view.getBoundingClientRect(); if (e.clientY < vr.top + 90) view.scrollTop -= 18; else if (e.clientY > vr.bottom - 60) view.scrollTop += 18;
-    const c = cellAtPt(e.clientX, e.clientY); if (!c) return; const x = +c.dataset.x, ms = mine(); clearPv(); dr.stop = '';
+    const c = cellAtPt(e.clientX, e.clientY); if (!c) return; const x = +c.dataset.x, ms = gridMs(); clearPv(); dr.stop = '';
     if (dr.kind === 'paint') {
       if (dr.a < 0) { dr.a = x; dr.r = c.dataset.r; } const s = x >= dr.a ? 1 : -1; dr.path = [];
       for (let i = dr.a; i !== x + s; i += s) { const m = ms[i]; if (!m) break; const w = why(m.key, dr.r, dr.name); if (w) { dr.stop = w; const el = cellEl(i, dr.r); if (el) el.classList.add('st-pvx'); break; } dr.path.push(i); const el = cellEl(i, dr.r); if (el) el.classList.add('st-pv'); }
       ghost.textContent = dr.name + (dr.path.length ? ' \u2022 ' + dr.path.length + ' match' + (dr.path.length === 1 ? '' : 'es') : '') + (dr.stop ? ' \u2022 stopped' : ''); ghost.classList.toggle('stop', !!dr.stop);
+    } else if (dr.kind === 'mv') {
+      const n = dr.x1 - dr.x0 + 1; if (dr.g < 0) dr.g = Math.max(0, Math.min(n - 1, x - dr.x0));
+      const ts = Math.max(0, Math.min(ms.length - n, x - dr.g)); dr.ts = dr.x0; let bad = '';
+      for (let i = ts; i < ts + n && !bad; i++) { const cur = who(dr.r, ms[i].key), own = i >= dr.x0 && i <= dr.x1; bad = why(ms[i].key, dr.r, dr.name) || (!own && cur && lc(cur) !== lc(dr.name) ? cur + ' is already ' + ROLES2.find(q => q[0] === dr.r)[1] + ' in ' + label(ms[i]) + '. Clear or move that block first.' : ''); }
+      if (bad) dr.stop = bad; else { dr.ts = ts; for (let i = ts; i < ts + n; i++) { const el = cellEl(i, dr.r); if (el) el.classList.add('st-pv'); } }
+      ghost.textContent = dr.name + ' \u2022 ' + (n > 1 ? rng(ms[dr.ts], ms[dr.ts + n - 1]) : label(ms[dr.ts])) + (dr.stop ? ' \u2022 stopped' : ''); ghost.classList.toggle('stop', !!dr.stop);
     } else {
       const t = Math.max(dr.x0, Math.min(ms.length - 1, x)); let end = dr.x1;
       if (t > dr.x1) { for (let i = dr.x1 + 1; i <= t; i++) { const cur = who(dr.r, ms[i].key), w = why(ms[i].key, dr.r, dr.name) || (cur && lc(cur) !== lc(dr.name) ? cur + ' is already ' + ROLES2.find(q => q[0] === dr.r)[1] + ' in ' + label(ms[i]) + '. Clear or move that block first.' : ''); if (w) { dr.stop = w; break; } end = i; } } else end = t;
@@ -233,9 +246,10 @@ window.staffDay = SD.day; window.staffTime = SD.t;
     }
   });
   const fin = (e, ok) => {
-    if (!dr || e.pointerId !== dr.id) return; const d = dr; dr = null; if (!d.on) return; if (d.el) d.el.style.opacity = ''; endDrag(); just = Date.now(); window.sdJust = just; const ms = mine();
+    if (!dr || e.pointerId !== dr.id) return; const d = dr; dr = null; if (!d.on) return; if (d.el) d.el.style.opacity = ''; endDrag(); just = Date.now(); window.sdJust = just; const ms = gridMs();
     if (!ok) return; if (d.stop) say(d.stop, 12000);
-    if (d.kind === 'paint') { if (d.path.length) act('Placed ' + d.name + ' as ' + ROLES2.find(q => q[0] === d.r)[1] + ' for ' + d.path.length + ' match' + (d.path.length === 1 ? '' : 'es'), () => d.path.forEach(i => put(ms[i].key, d.r, d.name))); else draw(); }
+    if (d.kind === 'mv') { if (d.ts !== d.x0) { const n = d.x1 - d.x0 + 1; act('Moved ' + d.name + ' to ' + label(ms[d.ts]), () => { for (let i = 0; i < n; i++) put(ms[d.x0 + i].key, d.r, ''); for (let i = 0; i < n; i++) put(ms[d.ts + i].key, d.r, d.name); }); } else draw(); }
+    else if (d.kind === 'paint') { if (d.path.length) act('Placed ' + d.name + ' as ' + ROLES2.find(q => q[0] === d.r)[1] + ' for ' + d.path.length + ' match' + (d.path.length === 1 ? '' : 'es'), () => d.path.forEach(i => put(ms[i].key, d.r, d.name))); else draw(); }
     else if (d.end > d.x1) act('Extended ' + d.name + ' to ' + label(ms[d.end]), () => { for (let i = d.x1 + 1; i <= d.end; i++) put(ms[i].key, d.r, d.name); });
     else if (d.end < d.x1) act('Shortened ' + d.name + ' to end at ' + label(ms[d.end]), () => { for (let i = d.end + 1; i <= d.x1; i++) put(ms[i].key, d.r, ''); });
     else draw();

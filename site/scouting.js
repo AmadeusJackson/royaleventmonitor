@@ -1002,7 +1002,7 @@
   function setOpen(v) {
     scoutOpen = !!v; view.hidden = !scoutOpen; syncViewTabs(); syncHH();
     if (!scoutOpen) return;
-    $('scTitle').textContent = `Scouting | Team ${curTeam()}`;
+    $('scTitle').textContent = `Data | Team ${curTeam()}`;
     if (!S.loaded || S.ctx !== ctxKey()) load(); else render();
   }
   window.scoutSet = setOpen;

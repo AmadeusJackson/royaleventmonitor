@@ -521,7 +521,7 @@
   const TEAM_KEYS = ['frcTracker.live.v1', 'frcTracker.robot.v1', 'frcTracker.status.v1', 'frcTracker.pick.v1', 'frcTracker.drive.v1', 'frcTracker.show.v1', 'frcChecklist', 'frcBatteries', 'frcBatStyle', 'frcPit.layouts.v1', 'frcStaff.v1'];
   const ALL = ['__shared', ...TEAM_KEYS];
   const SHARED_CFG = ['key', 'nexus', 'tpw', 'event', 'greenlight', 'stream', 'features', 'tc1', 'tc2'];   // saved per team; everything else in settings stays on this computer
-  const LABEL = { 'frcTracker.live.v1':'Pit screen', __shared:'Settings', frcChecklist:'Pit tasks', frcBatteries:'Batteries', frcBatStyle:'Battery view', 'frcTracker.status.v1':'Queue status', 'frcTracker.pick.v1':'Scouting picks', 'frcTracker.drive.v1':'Drive team', 'frcTracker.show.v1':'Showcase', 'frcPit.layouts.v1':'Pit layouts', 'frcStaff.v1':'Staffing board', 'frcTracker.robot.v1':'Robot sheet', __team:'Team Hub tools' };
+  const LABEL = { 'frcTracker.live.v1':'Pit screen', __shared:'Settings', frcChecklist:'Pit tasks', frcBatteries:'Batteries', frcBatStyle:'Battery view', 'frcTracker.status.v1':'Queue status', 'frcTracker.pick.v1':'Scouting picks', 'frcTracker.drive.v1':'Drive team', 'frcTracker.show.v1':'Showcase', 'frcPit.layouts.v1':'Pit layouts', 'frcStaff.v1':'Schedule board', 'frcTracker.robot.v1':'Robot sheet', __team:'Team Hub tools' };
   const rawSet = Storage.prototype.setItem, rawGet = Storage.prototype.getItem;
   const g = k => { try { return rawGet.call(localStorage, k); } catch { return null; } };
   const s = (k, v) => { try { rawSet.call(localStorage, k, v); } catch {} };
@@ -1199,6 +1199,7 @@
     if (v) { home = { p:st.parentNode, nx:st.nextSibling }; view.dataset.h = ''; draw(); tick = setInterval(draw, 5000); }
     else { clearInterval(tick); if (home && home.p) home.p.insertBefore(st, home.nx && home.nx.parentNode === home.p ? home.nx : null); view.innerHTML = ''; view.dataset.h = ''; dispatchEvent(new Event('resize')); }
     if (!quiet) try { localStorage.setItem(PREF, v ? 'on' : 'off'); } catch {}
+    if (typeof layUI === 'function') layUI();
   }
   window.fanToggle = () => set(!open); window.fanDraw = draw; window.fanIsOpen = () => open;
   $('fanBtn').onclick = () => { closeLook(); set(true); };

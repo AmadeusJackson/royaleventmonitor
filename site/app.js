@@ -131,23 +131,29 @@ const TABLAY = {
   chk:[['auto','Automatic columns'], ['stack','Single column'], ['fixfirst','Fix list first'], ['beside','Checklist beside the lists']],
   bat:[['cols','Three columns'], ['chargerfirst','Charger first'], ['biggraph','Big graph'], ['stack','Single column']],
   bot:[['standard','Standard'], ['narrow','Narrow, easy to read'], ['full','Full width'], ['sidenav','Side navigation']],
-  fan:[['left','Stream left'], ['right','Stream right'], ['top','Stream on top']]
+  fan:[['left','Stream left'], ['right','Stream right'], ['top','Stream on top']],
+  // Schedule tab sections other than Drive (key follows the open section, see layKey)
+  sdPit:[['poolleft','Name pool on left'], ['poolright','Name pool on right'], ['poolbelow','Name pool below']],
+  sdScout:[['poolleft','Name pool on left'], ['poolright','Name pool on right'], ['poolbelow','Name pool below']],
+  sdPeople:[['one','One column'], ['two','Two columns'], ['grid','Compact grid']]
 };
+const SDLAB = { drive:'Drive', sdPit:'Pit', sdScout:'Scouting', sdPeople:'People' };
+const layKey = t => t === 'drive' ? ({ pit:'sdPit', scout:'sdScout', people:'sdPeople' })[window.staffSec?.()] || 'drive' : t;
 let layTab = 'match';
 const layList = t => t === 'match' ? (isPort() ? PLAYOUTS : LAYOUTS) : TABLAY[t];
 const layGet = t => { if (t === 'match') return cfg.layout; const v = cfg.layouts && cfg.layouts[t], l = TABLAY[t]; return l && l.some(o => o[0] === v) ? v : l ? l[0][0] : ''; };
 const layOff = t => t === 'match' ? false : !TABLAY[t] || (t === 'fan' ? matchMedia('(max-width:820px), (orientation:portrait)').matches : t === 'pit' ? innerWidth <= 820 : innerWidth <= 700);   // phones ignore these
 function layPut(t, v) { if (t === 'match') cfg.layout = v; else { cfg.layouts = Object.assign({}, cfg.layouts, { [t]: v }); } persist(); applyLook(); }
-function layStep(t) { const l = layList(t); if (!l || layOff(t)) return; const i = l.findIndex(o => o[0] === layGet(t)); layPut(t, l[(i + 1) % l.length][0]); }
+function layStep(t) { t = layKey(t); const l = layList(t); if (!l || layOff(t)) return; const i = l.findIndex(o => o[0] === layGet(t)); layPut(t, l[(i + 1) % l.length][0]); }
 function layUI() {
-  const t = layTab, l = layList(t), g = $('layGrp'), s = $('sLayout'), off = !l || layOff(t);
-  g.hidden = off;
+  const t = layKey(layTab), l = layList(t), g = $('layGrp'), s = $('sLayout'), off = !l || layOff(t);
+  g.hidden = off; $('layLab').textContent = SDLAB[t] ? 'Layout: ' + SDLAB[t] + ' section' : 'Layout';
   if (!off) {
     const k = t + (t === 'match' ? isPort() : ''); if (s.dataset.k !== k) { fillSel('sLayout', l); s.dataset.k = k; }
     const sk = t === 'match' && !!SKINS[cfg.theme];   // skinned themes pick the Match Tracker layout themselves
     s.value = t === 'match' ? (document.body.dataset.layout || cfg.layout) : layGet(t); s.disabled = sk; s.hidden = sk; s.previousElementSibling.hidden = sk;
   }
-  const f = $('sFan'); if (f) { const fo = layOff('fan'); $('fanLayRow').hidden = fo; if (!fo) { if (!f.options.length) fillSel('sFan', TABLAY.fan); f.value = layGet('fan'); } }
+  const f = $('sFan'); if (f) { const fo = layOff('fan') || !(window.fanIsOpen && window.fanIsOpen()); $('fanLayRow').hidden = fo; if (!fo) { if (!f.options.length) fillSel('sFan', TABLAY.fan); f.value = layGet('fan'); } }
 }
 const isPort = () => { const o = SCR && cfg.scr && cfg.scr[SCR] && cfg.scr[SCR].orient; return o === 'port' ? true : o === 'land' ? false : innerHeight > innerWidth * 1.05; };
 const SIZES   = [['full','Full video', 14, .89], ['max','Max', 22, .84], ['large','Large', 28, .78], ['medium','Medium', 34, .72], ['small','Small', 42, .64]];
@@ -402,7 +408,7 @@ for (const [id, key] of [['sTheme','theme'], ['sStyle','style'], ['sSize','size'
   $(id).onchange = e => { cfg[key] = e.target.value; persist(); applyLook(); e.target.blur(); };
 ['sTc1', 'sTc2'].forEach(id => { $(id).oninput = e => { cfg[id === 'sTc1' ? 'tc1' : 'tc2'] = e.target.value; applyTeamColors(); }; $(id).onchange = () => { persist(); applyLook(); }; });
 $('sMode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; cfg.mode = b.dataset.m; persist(); applyLook(); };
-$('sLayout').onchange = e => { layPut(layTab, e.target.value); e.target.blur(); };
+$('sLayout').onchange = e => { layPut(layKey(layTab), e.target.value); e.target.blur(); };
 $('sFan').onchange = e => { layPut('fan', e.target.value); e.target.blur(); };
 addEventListener('resize', () => layUI());
 function step(list, key, d) { const i = list.findIndex(o => o[0] === cfg[key]); cfg[key] = list[(i + d + list.length) % list.length][0]; persist(); applyLook(); }
@@ -473,10 +479,10 @@ function syncViewTabs() {
 // Features: whole parts of the app a team can switch off (Settings > Features). Saved with the team's shared settings.
 const FEATURES = [
   ['pit', 'Pit Map', 'Map of the pits with every team, from Nexus or a layout you draw.'],
-  ['scout', 'Scouting', 'Team stats, picks and alliance summaries.'],
+  ['scout', 'Data', 'Team stats, picks and alliance summaries.'],
   ['bat', 'Batteries', 'Battery log, charge tracking and the battery line on the Match Tracker.'],
   ['chk', 'Pit Tasks', 'Pit tasks tab (checklist, fix list, reminders) and the checklist column on the Match Tracker.'],
-  ['drive', 'Staffing', 'Who drives each match, pit crew, scouting, and the drive team lines on the Match Tracker.'],
+  ['drive', 'Schedule', 'Who drives each match, pit crew, scouting, and the drive team lines on the Match Tracker.'],
   ['bot', 'Robot Stats', 'Your robot\'s spec sheet for scouts, judges and visitors. Fill it in once and it\'s shared with your team.'],
   ['show', 'Showcase', 'Full-screen slideshow about your team for visitors and judges.'],
   ['alerts', 'Queue alerts', 'Flashing edge lights and "head to queue" warnings.'],
@@ -625,7 +631,7 @@ const qrSVG = text => { const m = qrMatrix(text); if (!m) return ''; const n = m
 // keyboard shortcuts card (press ? or H)
 function showKeys() {
   const K = [['Q', 'Mark us as queued (or back at the pit)'], ['N / P', 'Next / previous match (demo mode)'], ['F', 'Fullscreen'], ['G', 'Open Green Light'],
-    ['M', 'Pit Map', 'pit'], ['C', 'Scouting', 'scout'], ['D', 'Staffing', 'drive'], ['R', 'Robot Stats', 'bot'], ['W', 'Showcase', 'show'], ['V', 'Family view (TVs and phones)'], ['U', 'Team Hub (pit screen, who is online, history)', 'team'],
+    ['M', 'Pit Map', 'pit'], ['C', 'Data', 'scout'], ['D', 'Schedule', 'drive'], ['R', 'Robot Stats', 'bot'], ['W', 'Showcase', 'show'], ['V', 'Family view (TVs and phones)'], ['U', 'Team Hub (pit screen, who is online, history)', 'team'],
     ['T', 'Next theme'], ['K', 'Dark / light mode'], ['S', 'Next style'], ['L', 'Next layout'], ['[ ]', 'Smaller / bigger stream'], ['- +', 'Smaller / bigger text'], ['? or H', 'This list']]
     .filter(x => !x[2] || (feat(x[2]) && (x[2] !== 'team' || window.teamTabOn?.())));
   $('keysList').innerHTML = K.map(([k, t]) => `<kbd>${k}</kbd><span>${t}</span>`).join('');
@@ -637,25 +643,25 @@ const KEYMAP = {
   f:{ d:'Fullscreen on or off.' },
   g:{ d:'Open Green Light in a new tab (only if a Green Light link is set in Settings).' },
   m:{ d:'Open or close the Pit Map. From another tab it goes back to the pit view.', ft:'pit' },
-  c:{ d:'Open or close Scouting.', ft:'scout' },
+  c:{ d:'Open or close Data.', ft:'scout' },
   w:{ d:'Open or close the Showcase.', ft:'show' },
-  d:{ d:'Open or close Staffing.', ft:'drive' },
+  d:{ d:'Open or close Schedule.', ft:'drive' },
   r:{ d:'Open or close Robot Stats.', ft:'bot' },
   u:{ d:'Open or close the Team Hub. Hosted site, signed in as a team member only.', ft:'team' },
   v:{ d:'Show or hide Family view (for TVs and phones).' },
-  t:{ d:'Next theme.' }, s:{ d:'Next style.' }, l:{ d:'Next layout for the tab you are on (Match Tracker, Scouting, Pit Map, Staffing, Pit Tasks, Batteries, Robot Stats), or for Family view while it is open. Not on phones.' }, k:{ d:'Switch between dark and light mode.' },
+  t:{ d:'Next theme.' }, s:{ d:'Next style.' }, l:{ d:'Next layout for the tab you are on (Match Tracker, Data, Pit Map, Schedule, Pit Tasks, Batteries, Robot Stats), or for Family view while it is open. Not on phones.' }, k:{ d:'Switch between dark and light mode.' },
   n:{ d:'Next demo match. Demo mode only, and only on the pit screen (a screen following the pit cannot move it).' },
   p:{ d:'Previous demo match. Demo mode only, and only on the pit screen.' },
   q:{ d:'Mark us as queued, or back at the pit. Does nothing during a match.' },
   '[':{ d:'Smaller stream.' }, ']':{ d:'Bigger stream.' },
   '-':{ d:'Smaller text.' }, '=':{ d:'Bigger text (the + key).' },
   h:{ d:'Show the shortcut list.' },
-  z:{ d:'With Ctrl: undo the last change on the Staffing board (Pit, Scouting, People). Add Shift to redo.', v:1 }, y:{ d:'With Ctrl: redo on the Staffing board.', v:1 },
+  z:{ d:'With Ctrl: undo the last change on the Schedule board (Pit, Scouting, People). Add Shift to redo.', v:1 }, y:{ d:'With Ctrl: redo on the Schedule board.', v:1 },
   '/':{ d:'Show the shortcut list when pressed with Shift (the ? key).' },
-  Escape:{ d:'Close the open menu or editor: theme lists, custom theme editor, Look menu, Staffing pick, scouting brush on the staffing board, Pit Map, Scouting team panel, Family view.', v:1 },
+  Escape:{ d:'Close the open menu or editor: theme lists, custom theme editor, Look menu, Schedule pick, scouting brush on the staffing board, Pit Map, Data team panel, Family view.', v:1 },
   ArrowLeft:{ d:'Previous slide. Showcase only.', v:1 }, ArrowRight:{ d:'Next slide. Showcase only.', v:1 },
-  ' ':{ d:'Pause or play the slideshow (Showcase). In Scouting, also opens the focused row.', v:1 },
-  Enter:{ d:'Confirm in forms: add checklist items, jump to the next battery field and save, Pit Map find, sign-in, invite links, and open the focused Scouting row.', v:1 }
+  ' ':{ d:'Pause or play the slideshow (Showcase). In Data, also opens the focused row.', v:1 },
+  Enter:{ d:'Confirm in forms: add checklist items, jump to the next battery field and save, Pit Map find, sign-in, invite links, and open the focused Data row.', v:1 }
 };
 const KB_ROWS = [
   [['Escape','Esc',1],...[1,2,3,4,5,6,7,8,9,10,11,12].map(i => ['F'+i,'F'+i,1]),[null,'',2]],

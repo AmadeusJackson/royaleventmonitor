@@ -13,8 +13,8 @@
   <nav class="viewtabs" id="viewTabs" role="tablist" aria-label="Views">
     <button class="viewtab active" id="tabMatch" role="tab" data-view="match" type="button">Match Tracker</button>
     <button class="viewtab" id="btnPit" role="tab" data-view="pit" type="button" title="Pit map (M)">Pit Map</button>
-    <button class="viewtab" id="btnScout" role="tab" data-view="scout" type="button" title="Scouting (C)">Scouting</button>
-    <button class="viewtab" id="btnDrive" role="tab" data-view="drive" type="button" title="Staffing (D)">Staffing</button>
+    <button class="viewtab" id="btnScout" role="tab" data-view="scout" type="button" title="Data (C)">Data</button>
+    <button class="viewtab" id="btnDrive" role="tab" data-view="drive" type="button" title="Schedule (D)">Schedule</button>
     <button class="viewtab" id="btnChk" role="tab" data-view="chk" type="button" title="Pit tasks: pre-match checklist, fix list and reminders">Pit Tasks</button>
     <button class="viewtab" id="btnBat" role="tab" data-view="bat" type="button">Batteries</button>
     <button class="viewtab" id="btnBot" role="tab" data-view="bot" type="button" title="Robot stats (R)">Robot Stats</button>
@@ -28,7 +28,7 @@
     <a class="status" id="nxLink" href="https://frc.nexus" target="_blank" rel="noopener" title="Queue data from Nexus" hidden>Nexus &#8599;</a>
   </div>
   <div class="titlebox ctx-scout" hidden>
-    <h1 id="scTitle">Scouting</h1>
+    <h1 id="scTitle">Data</h1>
   </div>
   <div class="titlebox ctx-pit" hidden>
     <h1 id="pitTitle">Pit Map</h1>
@@ -138,7 +138,7 @@
 </main>
 
 <section id="ckView" hidden aria-label="Checklist"></section>
-<section id="driveView" hidden aria-label="Staffing"></section>
+<section id="driveView" hidden aria-label="Schedule"></section>
 <section id="botView" hidden aria-label="Robot stats"></section>
 <section id="robView" hidden aria-label="Our robot"></section>
 <section id="showView" hidden aria-label="Team showcase"><div class="sh-bg"></div><div id="shStage"></div><div class="sh-tick" id="shTick"></div><div class="sh-dots" id="shDots"></div><div class="sh-prog" id="shProg"></div><div class="sh-ctl"><select id="shSec" aria-label="Seconds per slide"><option value="6">6 s</option><option value="9">9 s</option><option value="14">14 s</option><option value="20">20 s</option></select><button id="shPrev" type="button" aria-label="Previous slide">&#9664;</button><button id="shPlay" type="button" aria-label="Pause or play">&#10074;&#10074;</button><button id="shNext" type="button" aria-label="Next slide">&#9654;</button></div></section>
@@ -178,7 +178,7 @@
   </div></div>
 </section>
 
-<section id="scoutView" hidden aria-label="Scouting">
+<section id="scoutView" hidden aria-label="Data">
   <div class="sc-bar" id="scBar" aria-label="Data sources"></div>
   <div class="sc-wrap">
     <div class="sc-card sc-ours" id="scOurs"></div>
