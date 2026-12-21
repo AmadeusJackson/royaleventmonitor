@@ -1,3 +1,4 @@
+// SHOWCASE: a full-screen display for our team. Slides tween in over a moving backdrop; a ticker keeps the next match on screen.
 (() => {
   const view = $('showView'), KEY = 'frcTracker.show.v1', stage = $('shStage');
   let C = { sec:9 }; try { Object.assign(C, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
@@ -423,7 +424,6 @@
 })();
 
 
-// ======== Cloud sync (Supabase REST, plain fetch, last-writer-wins per saved item) ========
 (() => {
   const SK = ['frcTracker.v1', 'frcTracker.robot.v1', 'frcTracker.status.v1', 'frcTracker.pick.v1', 'frcTracker.drive.v1', 'frcTracker.show.v1', 'frcChecklist', 'frcBatteries', 'frcBatStyle', 'frcPit.layouts.v1'];
   const CK = 'frcCloud.v1', BK = 'frcCloud.bak.v1', TBL = 'frc_sync';
@@ -515,7 +515,6 @@
   paint();
   if (cc.on) start();
 })();
-// ======== Team login and team data (Cloudflare Pages worker + D1). Keys, checklist and team data are per team; looks and layout stay on this computer. ========
 // Safe for many windows and many computers: one window per computer talks to the server, saves are merged field by field, and a save is refused (then merged) if someone saved first.
 (() => {
   const UNDOK = 'frcTeam.undo.v1', FPK = 'frcTeam.follow.v1', SESS = 'frcTeam.session.v1', STK = 'frcTeam.st.v1', PREF = 'frcTeam.prefs.v1', BAKK = 'frcTeam.bak.v1', VK = 'frcTeam.view.v1';

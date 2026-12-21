@@ -56,7 +56,7 @@
     return { mean: fin(tp && tp.mean) ?? fin(tp) ?? fin(e.breakdown && e.breakdown.total_points) ?? fin(e.mean), sd: fin(tp && tp.sd) ?? fin(e.sd) };
   }
 
-  // Purple Standard entries -> per-team averages. The field names are whatever your scouting app records,
+  // --- Purple Standard entries -> per-team averages. The field names are whatever your scouting app records,
   //     so everything numeric/boolean under abilities / counters / data / ratings / timers is picked up automatically.
   const parseTeam = v => typeof v === 'number' ? String(v) : typeof v === 'string' ? ((v.match(/\d{1,5}/) || [])[0] || null)
     : (v && typeof v === 'object') ? parseTeam(v.number ?? v.key ?? v.team) : null;
