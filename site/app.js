@@ -825,6 +825,7 @@ function renderStream() {
   const src = embedUrl(cfg.stream);
   $('stream').innerHTML = src
     ? `<iframe ${/youtube\.com\/embed/.test(src) ? 'class="yt" ' : ''}src="${src}" allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`
+    : window.__remSandbox ? '<div class="empty rem-fakevid"><div><i class="fv-play"></i><span class="fv-live">LIVE</span><b class="em-t">Event livestream</b><span class="em-s">Your event\u2019s webcast plays right here, next to your match info.</span></div></div>'
     : '<div class="empty"><div><b class="em-t">No livestream yet</b><span class="em-s">Pick the event webcast or paste a YouTube or Twitch link.</span><button type="button" class="em-b" onclick="btnSettings.click(); setSTab(\'event\')">Choose a livestream</button></div></div>';
 }
 
@@ -1055,7 +1056,7 @@ function chime() {
 const CHEERK = 'frcTracker.cheer.v1';
 let cheerWait = null;
 function cheerCheck(mine) {
-  if (!feat('cheer')) return;
+  if (!feat('cheer') || window.__remSandbox) return;   // no celebrations during the practice demo
   const last = mine.filter(m => done(m) && m.alliances.red.score >= 0).pop(); if (!last) return;
   const sd = sideOf(last, curTeam()); if (!sd) return;
   let seen = ''; try { seen = localStorage.getItem(CHEERK) || ''; } catch {}
@@ -1072,6 +1073,7 @@ function cheerReady() {
   const a = document.querySelector('#viewTabs .active'); return !a || a.dataset.view === 'match';
 }
 function cheerTry() {
+  if (window.__remSandbox) { cheerWait = null; return; }
   const w = cheerWait; if (!w) return;
   if (Date.now() - w.at > 1200000) { cheerWait = null; return; }   // gave up: nobody was looking for 20 minutes
   if (!cheerReady()) return;
@@ -1264,6 +1266,7 @@ async function playKey(key, tag) {
   });
 }
 function demoVideo(cur) {
+  if (window.__remSandbox) { if (!$('stream').querySelector('.rem-fakevid')) renderStream(); demo.ytUrl = ''; $('demoTag').textContent = 'Practice event'; return; }   // practice demo: no real video lookups
   const v = cur && (cur.videos || []).find(x => x.type === 'youtube');
   let key = v ? v.key : null, tag = cur ? label(cur) + ' replay' : '';
   if (!key && !demo.vidKey) {
@@ -1307,6 +1310,7 @@ function demoBuild() {
   });
   const q = lastMatches[demo.step + 2];
   nx = { by, live:true, simulated:true, nowQueuing: q ? label(q) : '' };
+  try { window.__remDemoNx && window.__remDemoNx(nx); } catch {}   // onboarding.js practice mode adds fake announcements
 }
 function demoStatus() {
   $('status').textContent = `DEMO ${cfg.demoEvent}: ${Math.min(demo.step, demo.matches.length)}/${demo.matches.length} played` + (demo.team ? ` (following team ${demo.team})` : '') + ' | final ranks | simulated Nexus status';

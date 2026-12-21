@@ -394,7 +394,7 @@
     if (!Object.keys(S.p).length) return `<div class="st-wrap">${noPeopleHTML()}</div>`;
     const ro = isRO(), areas = areaList(), tpl = `--pcn:${areas.length};grid-template-columns:8.6em repeat(${areas.length},minmax(8em,1fr))`;
     const bt = (a, l, t, c, x) => `<button type="button" class="st-b ${c || ''}" data-s="${a}" title="${bx(t)}" ${x || ''}>${l}</button>`, g = (x, lb) => `<span class="st-g" role="group" aria-label="${lb}">${x}</span>`;
-    if (!QL.length) return `<div class="st-wrap st-two">${ro ? '' : poolCard(true)}<div class="st-main"><div class="st-card"><h3>No schedule yet</h3><p class="st-help">The qualification schedule has not been posted, so there are no matches to staff. This board fills in once it is.</p></div></div></div>`;
+    if (!QL.length) return `<div class="st-wrap st-two${ro ? ' st-ro' : ''}">${ro ? '' : poolCard(true)}<div class="st-main"><div class="st-card"><h3>No schedule yet</h3><p class="st-help">The qualification schedule has not been posted, so there are no matches to staff. This board fills in once it is.</p></div></div></div>`;
     if (T.pfo == null || !QL.some(r => r.n === T.pfo)) T.pfo = QL[Math.min(ctx.ni, QL.length - 1)].n;
     if (T.pcol && !areas.some(x => x[0] === T.pcol)) T.pcol = '';
     const fr = QL.find(x => x.n === T.pfo), from = fr ? 'Qual ' + fr.n : 'the selected match';
@@ -424,7 +424,7 @@
           return `<div class="pm-c ${a === 'sf' ? 'pm-sf ' : ''}a${ci % 4} ${L.length ? '' : 'em'}" data-s="pcell" data-q="${r.n}" data-a="${a}" role="button" tabindex="0" aria-label="${bx(an)} for Qual ${r.n}${L.length ? ': ' + bx(L.map(x => nm(x.p)).join(', ')) : ', empty'}">${L.map(x => `<span class="pm-p"><b>${bx(nm(x.p))}</b>${ro ? '' : `<u data-s="pcx" data-sid="${x.id}" role="button" aria-label="Remove ${bx(nm(x.p))}" title="Remove">\u00d7</u>`}</span>`).join('') || (ro ? '' : '<i>+</i>')}</div>`; }).join('') + '</div>';
     });
     if (prev) rows += `<div class="pm-end"><b>End of ${bx(SD.dayK(prev))}</b><span>That is the last qualification match, Qual ${last.n}</span></div>`;
-    return `<div class="st-wrap st-two">${ro ? '' : poolCard(true)}<div class="st-main">${tb}${ro ? '' : `<p class="st-coach" role="status">${bx(coach)}</p>`}
+    return `<div class="st-wrap st-two${ro ? ' st-ro' : ''}">${ro ? '' : poolCard(true)}<div class="st-main">${tb}${ro ? '' : `<p class="st-coach" role="status">${bx(coach)}</p>`}
       <div class="pm ${T.brush && S.p[T.brush] && !ro ? 'pm-brush' : ''}" id="stBoard"><div class="pm-hd" style="${tpl}"><span>Match</span>${areas.map(([a, an], ci) => `<span class="a${ci % 4}${a === 'sf' ? ' sfh' : ''}">${a === 'sf' ? SHIELD : ''}${bx(an)}${a !== 'pit' && a !== 'ps' && a !== 'sf' && !ro ? `<button type="button" class="st-x pt-ax" data-s="areadel" data-a="${a}" aria-label="Remove area ${bx(an)}" title="Remove this area">\u00d7</button>` : ''}</span>`).join('')}</div>${rows}</div></div></div>`;
   }
   // Scouting: my assignment, pit scouting, tools, board
@@ -526,7 +526,7 @@
     if (!Object.keys(S.p).length) return `<div class="st-wrap">${noPeopleHTML()}</div>`;
     const filled = Object.keys(S[SK]).some(q => Object.keys(S[SK][q]).length);
     const brush = T.brush && S.p[T.brush] ? `<div class="st-brush" role="status"><span>Placing: <b>${bx(nm(T.brush))}</b> <small>tap slots in the grid</small></span><button type="button" class="st-b pri" data-s="sel" data-pid="${T.brush}">Done</button></div>` : '';
-    return `<div class="st-wrap st-scout">${brush}<div class="st-side">${ro ? '' : poolCard()}</div>
+    return `<div class="st-wrap st-scout${ro ? ' st-ro' : ''}">${brush}<div class="st-side">${ro ? '' : poolCard()}</div>
       <div class="st-main">${tbHTML()}${boardHTML()}</div></div>`;
   }
 

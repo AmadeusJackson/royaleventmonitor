@@ -429,6 +429,7 @@
   const CK = 'frcCloud.v1', BK = 'frcCloud.bak.v1', TBL = 'frc_sync';
   const rawSet = Storage.prototype.setItem, rawGet = Storage.prototype.getItem;
   const ls = { get:k => { try { return rawGet.call(localStorage, k); } catch { return null; } }, set:(k, v) => { try { rawSet.call(localStorage, k, v); return true; } catch { return false; } } };
+  const SBX = () => !!window.__remSandbox || ls.get('remSbx.v1') != null;   // the guided demo (onboarding.js) is running on practice data: never sync it
   let cc = { on:false, url:'', anon:'', code:'', ts:{} };
   try { cc = Object.assign(cc, JSON.parse(ls.get(CK))); } catch {}
   const saveCC = () => ls.set(CK, JSON.stringify(cc));
@@ -454,11 +455,11 @@
   // every save of a synced item marks it for upload
   Storage.prototype.setItem = function (k, v) {
     rawSet.call(this, k, v);
-    if (this === localStorage && cc.on && SK.includes(k)) { cc.ts[k] = Date.now(); saveCC(); dirty.add(k); clearTimeout(pushT); pushT = setTimeout(push, 700); setState('busy', 'Saving...'); }
+    if (this === localStorage && cc.on && SK.includes(k) && !SBX()) { cc.ts[k] = Date.now(); saveCC(); dirty.add(k); clearTimeout(pushT); pushT = setTimeout(push, 700); setState('busy', 'Saving...'); }
   };
 
   async function push() {
-    if (!cc.on || !dirty.size) return;
+    if (!cc.on || !dirty.size || SBX()) return;
     const keys = [...dirty], rows = [];
     keys.forEach(k => { const v = ls.get(k); if (v != null) rows.push({ code:cc.code, key:k, value:v, ts:cc.ts[k] || Date.now() }); });
     try {
@@ -468,7 +469,7 @@
   }
 
   async function pull() {
-    if (!cc.on || busy) return; busy = true;
+    if (!cc.on || busy || SBX()) return; busy = true;
     try {
       const rem = await api(`?code=eq.${enc(cc.code)}&select=key,ts`) || [], rmap = {}; rem.forEach(r => { rmap[r.key] = +r.ts; });
       let changed = [];
@@ -526,6 +527,7 @@
   const g = k => { try { return rawGet.call(localStorage, k); } catch { return null; } };
   const s = (k, v) => { try { rawSet.call(localStorage, k, v); } catch {} };
   const P = x => { try { return JSON.parse(x); } catch { return null; } };
+  const SBX = () => !!window.__remSandbox || g('remSbx.v1') != null, BLK = () => SBX() || !!window.__remHold;   // BLK: guided demo running, or the first sync is held until onboarding finishes (onboarding.js)
   const dlg = $('loginDlg'), err = $('lErr');
   let lastSig = '', sess = P(g(SESS)), S = { team:'', since:0, act:0, k:{} }, leader = !navigator.locks, pushT = null, pollT = null, lastAct = Date.now(), prefs = Object.assign({ toast:true }, P(g(PREF)));
 
@@ -789,8 +791,9 @@
   let q = Promise.resolve();   // one job at a time: a poll and a save can never overlap
   const run = fn => { const p = q.then(fn); q = p.catch(() => {}); return p; };
   const cycle = () => run(cycleNow), pull = () => run(pullNow);
+  window.remSyncKick = () => { if (sess && leader) pull(); };   // onboarding.js: setup finished, apply the held team data now
   async function cycleNow() {
-    if (!sess || !leader || isFam()) return;
+    if (!sess || !leader || isFam() || BLK()) return;
     try { for (const k of ALL) await pushKey(k); saveS(); setSt('ok'); }
     catch (e) { if (sess) { setSt('err', 'Could not save to your team (' + e.message + '). Will retry.'); clearTimeout(pushT); pushT = setTimeout(cycle, 8000); } }
   }
@@ -802,9 +805,11 @@
 
   // pull
   async function pullNow() {
-    if (!sess || !leader) return;
+    if (!sess || !leader || SBX()) return;
     try {
       const mid = P(g(MSGK)), d = await call('/api/data?since=' + S.since + '&a=' + S.act + '&r=' + myRole() + '&v=' + encodeURIComponent(myView()) + (isFam() ? '' : '&m=' + (mid && mid.team === sess.team ? mid.last : -1)));
+      if (SBX()) return;   // a demo started while this request was in flight
+      { let ok = true; try { if (window.remGate) ok = (await window.remGate(d)) !== false; } catch {} if (!ok) return; }   // onboarding.js may hold the very first apply of a new device's team data until setup is done
       if ('pit' in d) setPit(d.pit);
       if (d.adm) window.admApply?.(d.adm);
       if (!isFam()) gotMsgs(d);
@@ -851,11 +856,11 @@
   setTimeout(paintBanner, 600);
   const loop = () => { clearTimeout(pollT); if (!sess || !leader) return; const ms = document.hidden ? 30000 : Date.now() - lastAct > 90000 ? 5000 : 2500; pollT = setTimeout(async () => { await pull(); loop(); }, ms); };
   function begin() { document.body.classList.add('teamlogin'); paintSettings(); if (!leader) { setSt('ok', 'Synced by another window on this computer'); return; } lead(); }
-  async function lead() { loadS(); setSt('busy', 'Connecting...'); await pull(); if (S.since === 0 && !Object.keys(S.k).length) await cycle(); loop(); if (!cfg.key) { try { $('btnSettings').click(); } catch {} } }
+  async function lead() { loadS(); setSt('busy', 'Connecting...'); await pull(); if (S.since === 0 && !Object.keys(S.k).length) await cycle(); loop(); if (!cfg.key && !window.__remHold) { try { $('btnSettings').click(); } catch {} } }
   document.addEventListener('visibilitychange', () => { if (!sess || !leader) return; if (document.hidden) { clearTimeout(pushT); cycle(); } else pull(); });   // phones: send edits before the screen locks
   addEventListener('online', () => { if (sess && leader) pull(); });
   addEventListener('pagehide', () => {   // closing a window: send anything unsent
-    if (!sess || !leader || isFam()) return;
+    if (!sess || !leader || isFam() || BLK()) return;
     for (const k of ALL) { const cur = getCur(k), st = S.k[k]; if (cur == null || !st || canon(cur) === canon(st.base) || cur.length > 55000) continue;
       try { fetch('/api/data', { method:'PUT', keepalive:true, headers:{ 'content-type':'application/json', authorization:'Bearer ' + sess.sid }, body:JSON.stringify({ key:k, value:cur, base:st.ver, note:k === LIVE ? '' : summarize(k, st.base, cur) }) }); } catch {} }
   });
