@@ -1,8 +1,15 @@
 # Royal Event Monitor
 
+> **Disclaimer:** This project was made 100% with Claude, an AI assistant. I'm not a programmer by any means. I just wanted an app that did the things I needed at competition, so I built one. I made the website so useful, easy-to-understand tools are accessible to everyone, not only people who can code.
+
 A live match tracker for FRC events, built by Team 5842 Royal Robotics. Live at https://royaleventmonitor.com.
 
-Join the community on [Discord](https://discord.gg/tEu3U94MjV) to request access, report bugs or suggest features.
+## Using it
+
+There are two ways to use Royal Event Monitor:
+
+- **Use my hosted version.** I host the site at https://royaleventmonitor.com. To get access, join the [Discord](https://discord.gg/tEu3U94MjV) and create a ticket in the request-access channel with your name, team number and what you need it for. You can also report bugs and suggest features there.
+- **Build it yourself.** Everything the site runs on is in this repo. See [Running it yourself](#running-it-yourself) below to host your own copy.
 
 ## Features
 
