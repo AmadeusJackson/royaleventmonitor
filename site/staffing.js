@@ -1,4 +1,3 @@
-// ===== Staffing board (inside the Drive Team tab): Pit crew, Pit scouting, Stands scouting for EVERY qualification, People, logins and messages =====
 // driveteam.js draws the Drive section and calls staffBar()/staffDraw()/staffTick() here. Data: one synced key, frcStaff.v1:
 //   p:{id:{n:name, t:[tags], s:'away', l:login name_id}}  pit:{id:roleText}  ps:{id:roleText}  st:{qualNumber:{r1..b3:personId}}  cfg:{on,rest,q}
 // Everything is objects keyed by id/slot so the 3-way merge (m3 in extras.js) keeps two people's edits to different slots.

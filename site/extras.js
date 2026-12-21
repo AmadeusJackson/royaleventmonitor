@@ -1,4 +1,3 @@
-// SHOWCASE: a full-screen display for our team. Slides tween in over a moving backdrop; a ticker keeps the next match on screen.
 (() => {
   const view = $('showView'), KEY = 'frcTracker.show.v1', stage = $('shStage');
   let C = { sec:9 }; try { Object.assign(C, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}

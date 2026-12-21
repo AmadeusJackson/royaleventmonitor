@@ -1,4 +1,3 @@
-// ===== Pit checklist: red/green items, fix list, editor tab =====
 (() => {
   const KEY = 'frcChecklist', view = $('ckView'), el = $('chk');
   let C = { on:true, lead:2, key:'', items:['Battery', 'Bumpers', 'Radio', 'Code', 'Hardware', 'Pneumatics', 'Drive train'].map((n, i) => ({ id:'i' + i, name:n, ok:false })), issues:[] };

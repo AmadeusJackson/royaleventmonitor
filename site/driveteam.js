@@ -1,4 +1,3 @@
-// ===== Drive team: usual lineup, per-match changes, and who is on safety =====
 (() => {
   const KEY = 'frcTracker.drive.v1', view = $('driveView');
   const ROLES = [['driver', 'Driver'], ['operator', 'Operator'], ['coach', 'Coach'], ['human', 'Human player'], ['tech', 'Technician'], ['media', 'Media']];
