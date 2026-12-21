@@ -205,7 +205,7 @@
   function tickNow() {
     const n = team(), m = nextMatch(), sd = m && sideOf(m, n), w = m && when(m), r = ranks[n];
     const bar = $('shTick'); bar.className = 'sh-tick' + (sd ? ' ' + sd.color : '');
-    const secs = w ? Math.round(w - Date.now() / 1000) : null;
+    const secs = w ? Math.round(w - NOWMS() / 1000) : null;
     const cd = secs == null ? '' : secs <= 0 ? 'up now' : secs < 3600 ? Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0') : fmtDur(Math.round(secs / 60));
     bar.innerHTML = `<span class="tag">Team ${esc(n)}</span>` + (m ? `<span>Next ${esc(label(m))}</span>${w ? `<span>${esc(clock(w))}</span><span class="t">${esc(cd)}</span>` : ''}<span class="al">${sd.color} alliance</span>` : '<span>No match scheduled yet</span>') + '<span class="sp"></span>' + (r ? `<span>Rank ${r.rank}${r.rec ? ' &middot; ' + esc(r.rec) : ''}</span>` : '');
     view.querySelectorAll('[data-cd]').forEach(e => { e.textContent = cd; });
@@ -1124,7 +1124,6 @@
   }
 
   // start: only asks for a login when the team database is there (not on the local file)
-  { const ic = document.querySelector('link[rel="icon"]'); if (ic) $('lgLogo').src = ic.href; }
   (async () => {
     let live = false;
     try { const r = await fetch('/api/ping', { cache:'no-store' }); live = r.ok && (await r.json()).ok === true; } catch {}
@@ -1146,7 +1145,7 @@
   const role = () => { try { return localStorage.getItem('frcTracker.role.v1') || ''; } catch { return ''; } };
   const plain = m => m.comp_level === 'qm' ? `Match ${m.match_number}` : m.comp_level === 'f' ? `Final ${m.match_number}` : m.comp_level === 'pm' ? `Practice ${m.match_number}` : `Playoff match ${m.set_number}`;
   const tm = sec => sec ? HM.format(new Date(sec * 1000)) : '';
-  const inMin = sec => { const d = Math.round((sec * 1000 - Date.now()) / 60000); return d <= 0 ? 'Any minute' : d < 60 ? `In ${d} min` : `In ${Math.floor(d / 60)} hr ${d % 60} min`; };
+  const inMin = sec => { const d = Math.round((sec * 1000 - NOWMS()) / 60000); return d <= 0 ? 'Any minute' : d < 60 ? `In ${d} min` : `In ${Math.floor(d / 60)} hr ${d % 60} min`; };
   const names = ks => ks.map(k => { const n = num(k), nm = nick(n); return `<b>${esc(n)}</b>${nm ? ' ' + esc(nm) : ''}`; }).join(', ');
   const tlist = (ks, cls) => `<ul class="fn-tl ${cls}">${ks.map(k => { const n = num(k), nm = nick(n); return `<li><b>${esc(n)}</b>${nm ? `<span>${esc(nm)}</span>` : ''}</li>`; }).join('')}</ul>`;
   function draw() {
@@ -1177,7 +1176,7 @@
     const url = /^https?:/.test(location.href) ? location.origin + location.pathname + '?family' : '';
     const qr = url && typeof qrSVG === 'function' ? `<div class="fn-card fn-qr">${qrSVG(url)}<div><div class="fn-k">Follow on your phone</div><div class="fn-sm">Scan to open this screen on your phone.</div></div></div>` : '';
     const how = `<div class="fn-card fn-how"><b>New to FIRST Robotics?</b> Each match is about 2&frac12; minutes: three robots on the red side play three on the blue side, and the higher score wins. The early matches decide the rankings, then the top teams pick partners for the playoffs.</div>`;
-    const topH = `<h1>${me ? esc(me) + ' &middot; ' : ''}Team ${esc(n)}</h1>${evName ? `<span class="ev">${esc(evName)}</span>` : ''}<span class="ck">${tm(Date.now() / 1000)}</span>`, rightH = `${nextH}${resH || rankH ? `<div class="fn-pair">${resH}${rankH}</div>` : ''}${sched ? `<div class="fn-bot"><div class="fn-k" style="margin-bottom:.5em">Our upcoming matches</div><div class="fn-sched">${sched}</div></div>` : ''}${how}${qr}`, exitH = `${role() === 'family' ? 'Settings' : 'Exit family view'}`;
+    const topH = `<h1>${me ? esc(me) + ' &middot; ' : ''}Team ${esc(n)}</h1>${evName ? `<span class="ev">${esc(evName)}</span>` : ''}<span class="ck">${tm(NOWMS() / 1000)}</span>`, rightH = `${nextH}${resH || rankH ? `<div class="fn-pair">${resH}${rankH}</div>` : ''}${sched ? `<div class="fn-bot"><div class="fn-k" style="margin-bottom:.5em">Our upcoming matches</div><div class="fn-sched">${sched}</div></div>` : ''}${how}${qr}`, exitH = `${role() === 'family' ? 'Settings' : 'Exit family view'}`;
     const shell = (vid ? 'v' : 'n') + exitH;
     // Only the words change from minute to minute: update those parts and leave the video box alone.
     // (Rebuilding it would pull the stream out of the page and back in, which restarts the video.)
@@ -1225,9 +1224,9 @@
     if (role() === 'family' || demo.follow || window.followOn?.()) return;   // a screen that copies the pit never publishes
     const P = pinfo();
     if (P.on && (!P.ready || (P.pit && !P.isPit))) return;   // somebody else is the pit (or we don't know yet): only the pit's screens publish
-    const L = { team:String(cfg.team || ''), demo:!!cfg.demo, ev:(cfg.demo ? cfg.demoEvent : cfg.event) || '', step:cfg.demo ? demo.step : 0, by:P.on ? P.me : '' };
+    const L = { team:String(cfg.team || ''), demo:!!cfg.demo, ev:(cfg.demo ? cfg.demoEvent : cfg.event) || '', step:cfg.demo ? demo.step : 0, real:cfg.demoReal !== false, by:P.on ? P.me : '' };
     let old = null; try { old = JSON.parse(localStorage.getItem(LIVE) || 'null'); } catch {}
-    if (old && old.team === L.team && old.demo === L.demo && old.ev === L.ev && old.step === L.step && (old.by || '') === L.by) return;
+    if (old && old.team === L.team && old.demo === L.demo && old.ev === L.ev && old.step === L.step && old.real === L.real && (old.by || '') === L.by) return;
     if (!L.ev) return;
     try { localStorage.setItem(LIVE, JSON.stringify(Object.assign(L, { at:Date.now() }))); } catch {}
   };
@@ -1251,7 +1250,7 @@
         const fresh = !demo.follow || !cfg.demo || cfg.demoEvent !== L.ev || !demo.matches;
         cfg.demo = true; cfg.demoEvent = L.ev; demo.follow = true; clearInterval(timer); $('demoHdr').hidden = true;
         if (fresh) { eventInfo = null; demo.matches = null; ranks = {}; nx = null; await demoStart(); }
-        demo.step = Math.min(demo.matches.length, Math.max(0, +L.step || 0)); clearTimeout(demo.to);
+        cfg.demoReal = L.real !== false; demo.step = Math.min(demo.matches.length, Math.max(0, +L.step || 0)); clearTimeout(demo.to);
         demoBuild(); render(); demoStatus();
       } else {
         const fresh = cfg.demo || demo.follow || cfg.event !== L.ev;

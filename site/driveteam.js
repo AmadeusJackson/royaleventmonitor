@@ -14,7 +14,7 @@ window.SD = (() => {
   const lin = ts => num(key(ts)) * 1440 + mins(ts), linK = (k, m) => num(k) * 1440 + m;
   const dayK = k => get().u.format(new Date(k + 'T12:00:00Z')), shortK = k => get().us.format(new Date(k + 'T12:00:00Z'));
   const hm = m => get().uh.format(new Date(Date.UTC(2000, 0, 1, Math.floor(m / 60) % 24, m % 60)));
-  const days = () => { get(); if (mc.ref !== lastMatches || mc.z !== zone) { const s = new Set(); (lastMatches || []).forEach(m => { const t = when(m) || m.time; if (t) s.add(key(t)); }); mc = { ref:lastMatches, z:zone, v:[...s].sort() }; } return mc.v; };
+  const days = () => { get(); if (mc.ref !== lastMatches || mc.z !== zone) { const s = new Set(); (lastMatches || []).forEach(m => { const t = whenSched(m) || m.time; if (t) s.add(key(t)); }); mc = { ref:lastMatches, z:zone, v:[...s].sort() }; } return mc.v; };
   const multi = () => days().length > 1;
   const time = ts => ts ? get().t.format(new Date(ts * 1000)) : '';
   const t = ts => ts ? (multi() ? get().w.format(new Date(ts * 1000)) + ' ' : '') + time(ts) : '';
@@ -23,7 +23,7 @@ window.SD = (() => {
 window.staffDay = SD.day; window.staffTime = SD.t;
 (() => {
   const KEY = 'frcTracker.drive.v1', view = $('driveView');
-  const ROLES = [['driver', 'Driver'], ['operator', 'Operator'], ['coach', 'Coach'], ['human', 'Human player'], ['tech', 'Technician'], ['media', 'Media']], ROLES2 = ROLES.concat([['safety', 'Safety']]);
+  const ROLES = [['driver', 'Driver'], ['operator', 'Operator'], ['coach', 'Coach'], ['human', 'Human player'], ['tech', 'Technician'], ['media', 'Media']], ROLES2 = ROLES;   // safety moved to the Pit tab (it changes independently of our matches)
   let D = { roster:{}, def:{}, ov:{}, pool:[], safe:'' };
   try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && typeof j === 'object') D = { ...D, ...j }; } catch {}
   if (D.people) { ROLES.forEach(([r]) => { D.roster[r] = Array.from(new Set([...(D.roster[r] || []), ...D.people])); }); delete D.people; }
@@ -37,18 +37,19 @@ window.staffDay = SD.day; window.staffTime = SD.t;
   const mine = () => { try { return sortMatches(lastMatches).filter(m => sideOf(m, curTeam())); } catch { return []; } };
   const isOv = (k, r) => !!(D.ov[k] && D.ov[k][r] !== undefined && D.ov[k][r] !== (D.def[r] || ''));
   const who = (r, k) => (k && D.ov[k] && D.ov[k][r] !== undefined ? D.ov[k][r] : D.def[r]) || '';
+  const sn = n => window.shortName ? window.shortName(n, people().map(o => o.n)) : n;   // first name only, plus last initial when two people share a first name
 
   function paint() {   // the Next Match card and the safety strip
-    $('ourDrive').innerHTML = key ? ROLES.map(([r, n]) => who(r, key) ? `<i>${n}</i><b>${bx(who(r, key))}</b>` : '').join('') : '';
+    $('ourDrive').innerHTML = key ? ROLES.map(([r, n]) => who(r, key) ? `<i>${n}</i><b>${bx(sn(who(r, key)))}</b>` : '').join('') : '';
     const pl = key && D.plan && D.plan[key] ? String(D.plan[key]).trim() : ''; $('ourPlan').innerHTML = pl ? '<b>Plan</b> ' + bx(pl) : '';
-    const nm = mine().find(m => m.key === key), sf = key ? who('safety', key) : (D.def.safety || ''), st = $('safety'), mt = nm && SD.multi() ? when(nm) : 0; st.hidden = !sf;
+    const nm = mine().find(m => m.key === key), ps = window.pitSafety ? window.pitSafety() : null, sf = ps ? ps.name : '', st = $('safety'), mt = ps && ps.t && SD.multi() ? ps.t : 0; st.hidden = !sf;
     $('safetyTxt').innerHTML = sf ? '<small>Safety' + (mt ? ' \u00b7 ' + bx(SD.t(mt).split(' ')[0]) : '') + '</small><b>' + bx(sf) + '</b>' : '';
     st.style.setProperty('--sl', Math.max(.55, Math.min(1, 13 / Math.max(1, sf.length))).toFixed(2));
-    if (key && nm && SD.multi() && when(nm)) $('ourDrive').innerHTML = '<i>Day</i><b>' + bx(SD.day(when(nm))) + '</b>' + $('ourDrive').innerHTML;
+    if (key && nm && SD.multi() && whenSched(nm)) $('ourDrive').innerHTML = '<i>Day</i><b>' + bx(SD.day(whenSched(nm))) + '</b>' + $('ourDrive').innerHTML;
   }
+  window.driveRepaint = () => paint();
   window.driveSync = k => { key = k; paint(); if (open && document.activeElement?.id !== 'dvPlan') { if (window.staffSec && window.staffSec() !== 'drive') window.staffTick?.(); else draw(); } };
   window.driveRedraw = () => { if (open) draw(); };
-  window.driveSafety = { get: () => ({ safe:D.def.safety || '', pool:D.pool.slice() }), set: n => { n = String(n || '').trim(); if (n && !D.pool.includes(n)) D.pool.push(n); if (n) D.def.safety = n; else delete D.def.safety; save(); paint(); }, del: n => { D.pool = D.pool.filter(x => x !== n); if (D.def.safety === n) delete D.def.safety; save(); paint(); } };
   window.driveData = () => ({ D, who, key: () => key, ROLES, ROLES2 });   // read-only use by the staffing board
   view.addEventListener('input', e => { if (e.target.id !== 'dvPlan' || !key) return; D.plan = D.plan || {}; D.plan[key] = e.target.value; const keep = new Set(mine().filter(m => !done(m)).map(m => m.key)); Object.keys(D.plan).forEach(k => { if (!keep.has(k) && k !== key) delete D.plan[k]; }); save(); paint(); });
 
@@ -86,37 +87,37 @@ window.staffDay = SD.day; window.staffTime = SD.t;
   }
   const chipsHTML = () => {
     const q = lc(F.q); let l = people().filter(o => !q || lc(o.n).includes(q)); if (!F.all && !q) { const d = l.filter(o => o.drive); if (d.length) l = d; }
-    return l.map(o => `<span class="st-chip dg-chip ${F.sel === o.n ? 'sel' : ''}" data-d="brush" data-pn="${bx(o.n)}" role="button" tabindex="0" aria-pressed="${F.sel === o.n}">${o.drive ? '<em class="st-dt">Drive</em>' : ''}<b>${bx(o.n)}</b><u class="st-sch" data-who="n:${bx(o.n)}" role="button" aria-label="Open ${bx(o.n)}'s schedule" title="Open schedule">\u25A4</u></span>`).join('') || '<p class="st-empty">Nobody matches.</p>';
+    return l.map(o => `<span class="st-chip dg-chip ${F.sel === o.n ? 'sel' : ''}" data-d="brush" data-pn="${bx(o.n)}" role="button" tabindex="0" aria-pressed="${F.sel === o.n}">${o.drive ? '<em class="st-dt">Drive</em>' : ''}<b>${bx(sn(o.n))}</b><u class="st-sch" data-who="n:${bx(o.n)}" role="button" aria-label="Open ${bx(o.n)}'s schedule" title="Open schedule">\u25A4</u></span>`).join('') || '<p class="st-empty">Nobody matches.</p>';
   };
   const focKey = ms => F.foc && ms.some(m => m.key === F.foc) ? F.foc : key && ms.some(m => m.key === key) ? key : ((ms.find(m => !done(m)) || ms[0] || {}).key || '');
   function toolbar(ms, foc) {
     const dis = ms.length && !ro() ? '' : ' disabled', fl = foc ? label(ms.find(m => m.key === foc)) : 'the selected match';
     const bt = (a, l, t, c) => `<button type="button" class="st-b ${c || ''}" data-d="${a}" title="${bx(t)}"${dis}>${l}</button>`, g = (x, lb) => `<span class="st-g" role="group" aria-label="${lb}">${x}</span>`;
     const nm = people().map(o => o.n), sf = D.def.safety || '';
-    return `<div class="st-tb" role="toolbar" aria-label="Drive team tools">${ro() ? '' : g(bt('fill', 'Auto-fill roles \u25B8', 'Fill empty boxes from the match before, starting at ' + fl, 'pri'), 'Auto-fill') + g(bt('copy1', 'Copy to next', 'Copy every role of ' + fl + ' into the next match') + bt('copyN', 'Same for', 'Copy every role of ' + fl + ' forward for N matches') + `<input type="number" class="st-in st-num st-nn" min="1" max="60" id="dgN" value="${F.n}" aria-label="How many matches the tools change" title="How many matches the tools change">` + bt('rotate', 'Rotate', 'Move each person one role over, in each of the next N matches') + bt('shiftE', '\u25C0 Shift', 'Pull everyone one match earlier (a match was dropped)') + bt('shiftL', 'Shift \u25B6', 'Push everyone one match later (a match was added)'), 'Fill tools')
-      + g(`<label class="st-gt" for="dgSf">Safety, all matches</label><select class="st-in dg-sf" id="dgSf" aria-label="Safety person for every match"><option value="">Nobody</option>${nm.concat(sf && !nm.includes(sf) ? [sf] : []).map(n => `<option value="${bx(n)}" ${n === sf ? 'selected' : ''}>${bx(n)}</option>`).join('')}</select>` + bt('sfall', 'Apply to all', 'Make this person the safety for every match (clears per-match safety changes)'), 'Safety') + g(bt('clearall', 'Clear all', 'Empty every role and the usual lineup (asks first, one undo step)', 'dng'), 'Danger')}</div>`;
+    return `<div class="st-tb" role="toolbar" aria-label="Drive team tools">${ro() ? '' : g(bt('fill', 'Auto-fill roles \u25B8', 'Fill empty boxes from the match before, starting at ' + fl, 'pri'), 'Auto-fill') + g(bt('copy1', 'Copy to next', 'Copy every role of ' + fl + ' into the next match') + bt('copyN', 'Same for', 'Copy every role of ' + fl + ' forward for N matches') + `<input type="number" class="st-in st-num st-nn" min="1" max="999" id="dgN" value="${F.n}" aria-label="How many matches the tools change" title="How many matches the tools change">` + bt('rotate', 'Rotate', 'Move each person one role over, in each of the next N matches') + bt('shiftE', '\u25C0 Shift', 'Pull everyone one match earlier (a match was dropped)') + bt('shiftL', 'Shift \u25B6', 'Push everyone one match later (a match was added)'), 'Fill tools')
+      + g(bt('clearall', 'Clear all', 'Empty every role and the usual lineup (asks first, one undo step)', 'dng'), 'Danger')}</div>`;
   }
   function draw() {
     if (window.staffSec && window.staffSec() !== 'drive') { window.staffDraw(view); return; }   // Pit / Scouting / People sections live in staffing.js
     const ms = mine(), ni = ms.findIndex(m => !done(m)), nx = ni < 0 ? ms.length : ni, foc = focKey(ms), first = F.played ? 0 : Math.max(0, nx - 1), list = ms.slice(first), multi = SD.multi(), ph = phone();
     let pos = 0, tpl = [], pre = '', dk = '';
-    const P = list.map((m, x) => { const t = when(m), k = t ? SD.key(t) : ''; if (multi && k !== dk) { dk = k; pos++; tpl.push('var(--dh)'); pre += `<div class="sd-day" style="grid-row:${pos}" data-day="${k}">${bx(t ? SD.day(t) : 'Time not posted yet')}</div>`; } pos++; tpl.push('var(--rh)'); return { m, p:pos, k, pl:done(m), x:first + x }; });
+    const P = list.map((m, x) => { const t = whenSched(m), k = t ? SD.key(t) : ''; if (multi && k !== dk) { dk = k; pos++; tpl.push('var(--dh)'); pre += `<div class="sd-day" style="grid-row:${pos}" data-day="${k}">${bx(t ? SD.day(t) : 'Time not posted yet')}</div>`; } pos++; tpl.push('var(--rh)'); return { m, p:pos, k, pl:done(m), x:first + x }; });
     let body = '';
     if (ph) {
-      let d2 = ''; body = P.map(o => { const t = when(o.m); let h = ''; if (multi && o.k !== d2) { d2 = o.k; h = `<div class="sd-day">${bx(t ? SD.day(t) : 'Time not posted yet')}</div>`; }
+      let d2 = ''; body = P.map(o => { const t = whenSched(o.m); let h = ''; if (multi && o.k !== d2) { d2 = o.k; h = `<div class="sd-day">${bx(t ? SD.day(t) : 'Time not posted yet')}</div>`; }
         return h + `<div class="dg-pm ${o.pl ? 'pl' : ''} ${o.m.key === key ? 'nx' : ''}"><div class="dg-ph"><b>${bx(label(o.m))}${o.m.key === key ? '<em>NEXT</em>' : ''}</b><small>${bx(SD.t(t) || 'time not posted')}</small></div>${ROLES2.map(([r, n]) => { const v = who(r, o.m.key); return `<button type="button" class="dg-pc ${r === 'safety' ? 'sf' : ''}" data-d="cell" data-k="${o.m.key}" data-r="${r}"><i>${n}</i>${v ? `<b>${bx(v)}</b>` : '<b class="e">\u2014</b>'}</button>`; }).join('')}</div>`; }).join('');
     } else {
       let cells = '', blks = '';
       P.forEach(o => { const me = sideOf(o.m, curTeam()), nxt = o.m.key === key;
-        cells += `<button type="button" class="dg-rl ${me ? me.color[0] : ''} ${o.pl ? 'pl' : ''} ${o.m.key === foc ? 'foc' : ''} ${nxt ? 'nx' : ''}" style="grid-row:${o.p}" data-d="foc" data-k="${o.m.key}" data-x="${o.x}" title="Start the tools from this match"><b>${bx(label(o.m))}${nxt ? '<em>NEXT</em>' : ''}</b><small>${bx(SD.t(when(o.m)) || 'time not posted')}${me ? ' \u00b7 ' + me.color + ' ' + me.pos : ''}</small></button>`;
+        cells += `<button type="button" class="dg-rl ${me ? me.color[0] : ''} ${o.pl ? 'pl' : ''} ${o.m.key === foc ? 'foc' : ''} ${nxt ? 'nx' : ''}" style="grid-row:${o.p}" data-d="foc" data-k="${o.m.key}" data-x="${o.x}" title="Start the tools from this match"><b>${bx(label(o.m))}${nxt ? '<em>NEXT</em>' : ''}</b><small>${bx(SD.t(whenSched(o.m)) || 'time not posted')}${me ? ' \u00b7 ' + me.color + ' ' + me.pos : ''}</small></button>`;
         ROLES2.forEach(([r, n], c) => { cells += `<button type="button" class="dg-cell ${o.pl ? 'pl' : ''}" style="grid-row:${o.p};grid-column:${c + 2}" data-d="cell" data-k="${o.m.key}" data-r="${r}" data-x="${o.x}" aria-label="${bx(label(o.m) + ' ' + n)}: empty, click to choose someone"></button>`; }); });
       ROLES2.forEach(([r, rn], c) => { let x = 0; while (x < P.length) { const nm = who(r, P[x].m.key); if (!nm) { x++; continue; } let y = x; while (y + 1 < P.length && lc(who(r, P[y + 1].m.key)) === lc(nm) && P[y + 1].k === P[x].k) y++;
         const a = P[x], b = P[y], n = y - x + 1, dup = P.slice(x, y + 1).some(o => holds(o.m.key, nm, r)), sel = F.selB && F.selB.r === r && F.selB.x0 === a.x;
-        blks += `<div class="dg-blk c${c} ${r === 'safety' ? 'sf' : ''} ${sel ? 'sel' : ''} ${a.pl ? 'pl' : ''} ${dup ? 'warn' : ''} ${n > 1 ? 'tall' : ''}" role="button" tabindex="0" aria-pressed="${!!sel}" style="grid-row:${a.p} / span ${n};grid-column:${c + 2}" data-d="blk" data-r="${r}" data-x0="${a.x}" data-x1="${b.x}" data-n="${bx(nm)}" ${dup ? `title="${bx(nm + ' also holds another role in one of these matches')}"` : ''} aria-label="${bx(nm + ', ' + rn + ', ' + (n > 1 ? rng(a.m, b.m) : label(a.m)))}"><b data-who="n:${bx(nm)}" title="Open ${bx(nm)}'s schedule">${bx(nm)}</b><small>${bx(n > 1 ? rng(a.m, b.m) : label(a.m))}</small>${ro() ? '' : '<u class="dg-rs" title="Drag to extend or shorten"></u>'}</div>`;
+        blks += `<div class="dg-blk c${c} ${r === 'safety' ? 'sf' : ''} ${sel ? 'sel' : ''} ${a.pl ? 'pl' : ''} ${dup ? 'warn' : ''} ${n > 1 ? 'tall' : ''}" role="button" tabindex="0" aria-pressed="${!!sel}" style="grid-row:${a.p} / span ${n};grid-column:${c + 2}" data-d="blk" data-r="${r}" data-x0="${a.x}" data-x1="${b.x}" data-n="${bx(nm)}" ${dup ? `title="${bx(nm + ' also holds another role in one of these matches')}"` : ''} aria-label="${bx(nm + ', ' + rn + ', ' + (n > 1 ? rng(a.m, b.m) : label(a.m)))}"><b data-who="n:${bx(nm)}" title="Open ${bx(nm)}'s schedule">${bx(sn(nm))}</b><small>${bx(n > 1 ? rng(a.m, b.m) : label(a.m))}</small>${ro() ? '' : '<u class="dg-rs" title="Drag to extend or shorten"></u>'}</div>`;
         x = y + 1; } });
       body = `<div class="dg-grid"><div class="dg-hd"><span id="sdCur" data-multi="${multi ? 1 : 0}">Match</span>${ROLES2.map(([, n]) => `<span>${n}</span>`).join('')}</div><div class="dg-body" style="grid-template-rows:${tpl.join(' ')}">${pre}${cells}${blks}</div></div>`;
     }
-    const sel = ms.find(m => m.key === key), dm = ms.find(m => when(m)), dateNote = !multi && dm ? SD.day(when(dm)) : '';
+    const sel = ms.find(m => m.key === key), dm = ms.find(m => whenSched(m)), dateNote = !multi && dm ? SD.day(whenSched(dm)) : '';
     const coach = F.sel ? `Placing ${F.sel}: click boxes (or drag the name down a column). Click the name again, or press Esc, to stop.` : F.selB ? 'Block selected: press Delete to clear it, or drag its bottom edge to extend or shorten it.' : 'Drag a name down a column to fill many matches. Or click a box and pick someone. Drag a block\u2019s bottom edge to make it longer.';
     view.innerHTML = (window.staffBar ? window.staffBar('drive') : '') + `<div class="dv-wrap">
       <div class="dv-card dg-main"><h2>Drive team${dateNote ? ` <small class="sd-date">${bx(dateNote)}</small>` : ''}</h2>
@@ -125,7 +126,7 @@ window.staffDay = SD.day; window.staffTime = SD.t;
         <p class="st-coach dg-coach" role="status">${bx(ro() ? 'Read only.' : coach)}</p><p class="dg-note" role="alert" ${F.msg ? '' : 'hidden'}>${bx(F.msg)}</p>
         ${first > 0 ? `<button type="button" class="st-more" data-d="played">Show ${first} played match${first === 1 ? '' : 'es'} above</button>` : ''}
         ${P.length ? body : '<p class="dv-help">Your matches show up here once the schedule is loaded.</p>'}
-        <div class="dv-legend">Blocks run while the same person keeps a role. Safety is chosen per match; the Match Tracker shows the safety for the next match.</div></div>
+        <div class="dv-legend">Blocks run while the same person keeps a role. Safety is set on the Pit tab.</div></div>
       <div class="dv-side"><div class="dv-card"><h2>${key && sel ? 'Plan for ' + bx(label(sel)) : 'Match plan'}</h2>
         ${key ? `<p class="dv-help">Strategy for our next match. It shows under the next match on the Match Tracker.</p><textarea id="dvPlan" class="dv-plan" placeholder="e.g. Defend 3476 after auto, climb at 20 s">${bx((D.plan || {})[key] || '')}</textarea>` : '<p class="dv-help">Shows up once your next match is known.</p>'}</div></div></div>`
       + (pick ? modal() : '');
@@ -133,7 +134,7 @@ window.staffDay = SD.day; window.staffTime = SD.t;
   }
   function curDay() { const c = $('sdCur'); if (!c || c.dataset.multi !== '1') return; const hd = view.querySelector('.dg-hd'); if (!hd) return; const y = hd.getBoundingClientRect().bottom; let t = ''; view.querySelectorAll('.sd-day').forEach(d => { if (d.getBoundingClientRect().top <= y + 2) t = d.textContent; }); c.textContent = t ? t.replace(/^(\w{3})\w*,/, '$1,') : (view.querySelector('.sd-day') || {}).textContent || 'Match'; }
   view.addEventListener('scroll', () => { if (open) curDay(); }, { passive:true });
-  const pickList = () => { const { k, r } = pick, cur = who(r, k), q = lc(pick.q); return people().filter(o => !q || lc(o.n).includes(q)).map(o => { const h = holds(k, o.n, r); return `<button type="button" class="${lc(o.n) === lc(cur) ? 'on' : ''} ${h ? 'busy' : ''}" data-a="name" data-n="${bx(o.n)}">${bx(o.n)}${o.drive ? ' <em class="st-dt">Drive</em>' : ''}${h ? `<small>already ${bx(h)} this match</small>` : ''}</button>`; }).join('') || '<p class="st-empty">Nobody matches.</p>'; };
+  const pickList = () => { const { k, r } = pick, cur = who(r, k), q = lc(pick.q); return people().filter(o => !q || lc(o.n).includes(q)).map(o => { const h = holds(k, o.n, r); return `<button type="button" class="${lc(o.n) === lc(cur) ? 'on' : ''} ${h ? 'busy' : ''}" data-a="name" data-n="${bx(o.n)}">${bx(sn(o.n))}${o.drive ? ' <em class="st-dt">Drive</em>' : ''}${h ? `<small>already ${bx(h)} this match</small>` : ''}</button>`; }).join('') || '<p class="st-empty">Nobody matches.</p>'; };
   function modal() {
     if (pick.clear) return `<div class="dv-modal" data-a="close"><div class="dv-pick" role="dialog" aria-label="Clear all"><h3>Clear the whole drive plan?</h3><p class="sub2">This empties every role for every match, the usual lineup and the safety choices. People stay on the list. You can undo this.</p><div class="foot"><button type="button" data-a="close" id="dgCancel">Cancel</button><button type="button" class="dng2" data-a="doclear">Clear all</button></div></div></div>`;
     if (pick.add) return `<div class="dv-modal" data-a="close"><div class="dv-pick" role="dialog" aria-label="New person"><h3>New person</h3><p class="sub2">Added to the people list with a Drive tag. Then drag their name, or click boxes.</p><div class="dg-new"><input id="dgNew" class="st-in" maxlength="40" placeholder="Name" autocomplete="off" aria-label="Name"><button type="button" data-a="new">Add</button></div><div class="foot"><button type="button" data-a="close">Cancel</button></div></div></div>`;
@@ -150,7 +151,7 @@ window.staffDay = SD.day; window.staffTime = SD.t;
   };
   const focI = ms => ms.findIndex(m => m.key === focKey(ms));
   function tool(a) {
-    const ms = mine(), i = focI(ms); if (i < 0 || ro()) return; const n = Math.max(1, Math.min(60, +F.n || 3)), fl = label(ms[i]), nd = x => !done(x);
+    const ms = mine(), i = focI(ms); if (i < 0 || ro()) return; const n = Math.max(1, Math.min(9999, +F.n || 3)), fl = label(ms[i]), nd = x => !done(x);
     if (a === 'fill') { let c = 0; act('Auto-filled roles from the match before, from ' + fl, () => { let prev = i > 0 ? rowRoles(ms[i - 1].key) : null; ms.slice(i, i + n).forEach(m => { if (nd(m) && prev) ROLES2.forEach(([r]) => { if (!who(r, m.key) && prev[r] && !holds(m.key, prev[r], r)) { put(m.key, r, prev[r]); c++; } }); prev = rowRoles(m.key); }); }); if (!c) { say('Nothing to fill: every box already has someone, or the match before is empty.'); draw(); } return; }
     if (a === 'copy1' || a === 'copyN') { const src = rowRoles(ms[i].key), k = a === 'copy1' ? 1 : n, todo = ms.slice(i + 1, i + 1 + k).filter(nd); act('Copied ' + fl + ' roles to the next ' + todo.length + ' match' + (todo.length === 1 ? '' : 'es'), () => todo.forEach(m => ROLES2.forEach(([r]) => put(m.key, r, src[r])))); return; }
     if (a === 'rotate') { const base = rowRoles(ms[i].key), R = ROLES.map(x => x[0]); act('Rotated roles over the next ' + n + ' matches', () => ms.slice(i + 1, i + 1 + n).filter(nd).forEach((m, j) => R.forEach((r, s) => put(m.key, r, base[R[((s - (j + 1)) % R.length + R.length) % R.length]])))); return; }
@@ -191,7 +192,7 @@ window.staffDay = SD.day; window.staffTime = SD.t;
     const t = e.target;
     if (t.id === 'dgPQ') { F.q = t.value; $('dgChips').innerHTML = chipsHTML(); }
     else if (t.id === 'dgPick' && pick) { pick.q = t.value; $('dgPL').innerHTML = pickList(); }
-    else if (t.id === 'dgN') F.n = Math.max(1, Math.min(60, +t.value || 1));
+    else if (t.id === 'dgN') F.n = Math.max(1, Math.min(9999, +t.value || 1));
   });
   view.addEventListener('keydown', e => {
     if (e.target.id === 'dgNew' && e.key === 'Enter') { e.preventDefault(); const b = view.querySelector('[data-a="new"]'); if (b) b.click(); return; }

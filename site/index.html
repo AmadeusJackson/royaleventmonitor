@@ -14,7 +14,7 @@
     <button class="viewtab active" id="tabMatch" role="tab" data-view="match" type="button">Match Tracker</button>
     <button class="viewtab" id="btnPit" role="tab" data-view="pit" type="button" title="Pit map (M)">Pit Map</button>
     <button class="viewtab" id="btnScout" role="tab" data-view="scout" type="button" title="Scouting (C)">Scouting</button>
-    <button class="viewtab" id="btnDrive" role="tab" data-view="drive" type="button" title="Drive team (D)">Drive Team</button>
+    <button class="viewtab" id="btnDrive" role="tab" data-view="drive" type="button" title="Staffing (D)">Staffing</button>
     <button class="viewtab" id="btnChk" role="tab" data-view="chk" type="button" title="Pit tasks: pre-match checklist, fix list and reminders">Pit Tasks</button>
     <button class="viewtab" id="btnBat" role="tab" data-view="bat" type="button">Batteries</button>
     <button class="viewtab" id="btnBot" role="tab" data-view="bot" type="button" title="Robot stats (R)">Robot Stats</button>
@@ -138,7 +138,7 @@
 </main>
 
 <section id="ckView" hidden aria-label="Checklist"></section>
-<section id="driveView" hidden aria-label="Drive team"></section>
+<section id="driveView" hidden aria-label="Staffing"></section>
 <section id="botView" hidden aria-label="Robot stats"></section>
 <section id="robView" hidden aria-label="Our robot"></section>
 <section id="showView" hidden aria-label="Team showcase"><div class="sh-bg"></div><div id="shStage"></div><div class="sh-tick" id="shTick"></div><div class="sh-dots" id="shDots"></div><div class="sh-prog" id="shProg"></div><div class="sh-ctl"><select id="shSec" aria-label="Seconds per slide"><option value="6">6 s</option><option value="9">9 s</option><option value="14">14 s</option><option value="20">20 s</option></select><button id="shPrev" type="button" aria-label="Previous slide">&#9664;</button><button id="shPlay" type="button" aria-label="Pause or play">&#10074;&#10074;</button><button id="shNext" type="button" aria-label="Next slide">&#9654;</button></div></section>
@@ -372,14 +372,17 @@
   <button type="button" data-role="family"><b>I'm following along</b><span>For family and friends: when we play next, how we did, and the livestream.</span></button></div></dialog>
 <dialog id="keysDlg" aria-label="Keyboard shortcuts"><h2 style="margin:0 0 10px">Keyboard shortcuts</h2><div class="keys" id="keysList"></div><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" onclick="this.closest('dialog').close()">Close</button></div></dialog>
 <dialog id="loginDlg">
-  <div class="lghead"><img src="" alt="" class="lglogo" id="lgLogo"><div><h2 style="margin:0">Royal Event Monitor</h2><div class="lgtag">Live pit monitors and more</div></div></div>
+  <div class="lghead"><img src="login-logo.png" alt="" class="lglogo" id="lgLogo" width="64" height="64"><div><h2 style="margin:0">Royal Event Monitor</h2><div class="lgtag">Live pit monitors and more</div></div></div>
   <div class="hint">Sign in with your team number, your name and your team's access token.</div>
   <label for="lTeam">Team number</label><input id="lTeam" inputmode="numeric" autocomplete="off" placeholder="e.g. 5842">
   <label for="lName">Your name</label><input id="lName" autocomplete="off" placeholder="First name">
   <label for="lTok">Access token</label><input id="lTok" type="text" class="secret" data-lpignore="true" data-1p-ignore="true" data-form-type="other" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Ask your team lead">
   <div class="err" id="lErr" style="min-height:18px;margin-top:10px"></div>
   <div style="display:flex;justify-content:flex-end;margin-top:10px"><button type="button" id="lGo" style="border-color:var(--accent)">Sign in</button></div>
-  <div class="lgby">Brought to you by 5842 Royal Robotics</div>
+  <div class="lgfoot"><div class="lgby">Brought to you by 5842 Royal Robotics</div><div class="lgicons">
+    <a href="https://github.com/dexter-jones/royaleventmonitor" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></a>
+    <a href="https://discord.gg/tEu3U94MjV" target="_blank" rel="noopener" aria-label="Discord" title="Discord"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M20.32 4.37A19.8 19.8 0 0 0 15.43 2.85a.07.07 0 0 0-.08.04c-.21.38-.45.87-.61 1.26a18.3 18.3 0 0 0-5.49 0 12.6 12.6 0 0 0-.62-1.26.08.08 0 0 0-.08-.04A19.7 19.7 0 0 0 3.68 4.37a.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.23-2a.08.08 0 0 0-.04-.1 13.1 13.1 0 0 1-1.87-.9.08.08 0 0 1 0-.13l.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.07.07 0 0 1 .08.01l.37.29a.08.08 0 0 1 0 .13c-.6.35-1.22.65-1.87.9a.08.08 0 0 0-.04.1c.36.7.77 1.37 1.23 2a.08.08 0 0 0 .08.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .03-.05c.5-5.18-.84-9.67-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.16-1.09-2.16-2.42s.95-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.95 2.42-2.16 2.42z"/></svg></a>
+  </div></div>
 </dialog>
 <dialog id="dlg">
   <div class="shead"><h2>Settings</h2><div class="dlgstatus"><b>Status:</b> <span id="status">Not configured</span></div></div>
@@ -421,6 +424,7 @@
         <div><label>Seconds per match (no video)</label><input id="fSpeed" inputmode="numeric" value="10"></div>
         <div><label>Start at match #</label><input id="fStart" inputmode="numeric" value="1"></div>
       </div>
+      <div class="row"><label class="demoreal"><span class="dr-t"><b>Real event schedule</b><small>Everything uses the replayed event's actual match times and days: countdowns, the clock, and the Drive, Pit and Scouting boards. Off: times are made up from the current time.</small></span><span class="sw"><input type="checkbox" id="fDemoReal" role="switch" checked><i></i></span></label></div>
       <details class="how"><summary>How demo mode works</summary>It plays each match's replay video, then moves to the next one. Refresh restarts it. If the team wasn't at that event, it follows a team that was, and rankings shown are the final ones. Prev / Next / Restart are in the top bar.</details>
       </div>
       <div class="row" style="margin-top:6px">

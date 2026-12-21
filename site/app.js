@@ -6,9 +6,15 @@ const $ = id => document.getElementById(id);
 const LS = 'frcTracker.v1', TKEY = 'frcTracker.teams.v1';
 // Team invite link: #setup=<code> saves the keys in this browser, then clears the address bar.
 try { const m = /[#&]setup=([A-Za-z0-9_-]+)/.exec(location.hash); if (m) { const d = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))))); const o = Object.assign(JSON.parse(localStorage.getItem(LS) || '{}'), d); localStorage.setItem(LS, JSON.stringify(o)); history.replaceState(null, '', location.pathname + location.search); } } catch (e) {}
-let cfg = Object.assign({ key:'', event:'', team:'', stream:'', greenlight:'', nexus:'', poll:30, alert:2, demo:false, demoEvent:'', speed:10, start:1, theme:'pblack', style:'classic', layout:'side', size:'large', text:'M' }, JSON.parse(localStorage.getItem(LS) || '{}'));
+let cfg = Object.assign({ key:'', event:'', team:'', stream:'', greenlight:'', nexus:'', poll:30, alert:2, demo:false, demoEvent:'', demoReal:true, speed:10, start:1, theme:'pblack', style:'classic', layout:'side', size:'large', text:'M' }, JSON.parse(localStorage.getItem(LS) || '{}'));
 let timer = null, lastMatches = [], eventInfo = null;
 const demo = { matches:null, step:0, team:null, to:null, webcasts:[], vidKey:null, api:null, ytUrl:'' };
+// Schedule clock for the staffing/drive/pit boards. In demo mode the match countdowns use a fake 7-minute pace, but these boards use the replayed event's REAL schedule times, with "now" = the real time of the match the demo is on.
+const realDemo = () => cfg.demo && cfg.demoReal !== false;
+const whenSched = m => (realDemo() && m.time) ? m.time : when(m);
+// The site's clock. In demo mode with real times it is the replayed event's own clock: the time of the match the demo is on, ticking forward in real time.
+const NOWMS = () => (realDemo() && demo.vT) ? demo.vT * 1000 + (Date.now() - demo.vAt) : Date.now();
+const schedNow = () => NOWMS() / 1000;
 const curTeam = () => (cfg.demo && demo.team) || cfg.team;
 // multi-monitor: each window can be told which monitor it is. Layout, stream size, text size and checklist size are then kept per screen.
 const PER = ['layout', 'size', 'text', 'ck'], SCRKEY = 'frcTracker.screen.v1', SCRSZ = 'frcTracker.screens.v1';
@@ -470,7 +476,7 @@ const FEATURES = [
   ['scout', 'Scouting', 'Team stats, picks and alliance summaries.'],
   ['bat', 'Batteries', 'Battery log, charge tracking and the battery line on the Match Tracker.'],
   ['chk', 'Pit Tasks', 'Pit tasks tab (checklist, fix list, reminders) and the checklist column on the Match Tracker.'],
-  ['drive', 'Drive Team', 'Who drives each match, and the drive team lines on the Match Tracker.'],
+  ['drive', 'Staffing', 'Who drives each match, pit crew, scouting, and the drive team lines on the Match Tracker.'],
   ['bot', 'Robot Stats', 'Your robot\'s spec sheet for scouts, judges and visitors. Fill it in once and it\'s shared with your team.'],
   ['show', 'Showcase', 'Full-screen slideshow about your team for visitors and judges.'],
   ['alerts', 'Queue alerts', 'Flashing edge lights and "head to queue" warnings.'],
@@ -615,11 +621,11 @@ const qrSVG = text => { const m = qrMatrix(text); if (!m) return ''; const n = m
   m.forEach((row, r) => row.forEach((x, c) => { if (x) d += `M${c + q} ${r + q}h1v1h-1z`; }));
   return `<svg class="qr" viewBox="0 0 ${n + 2 * q} ${n + 2 * q}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`; };
 // clock in the top bar (pits rarely have one in view)
-{ const tickClock = () => { const el = $('hClock'); if (el) el.textContent = HM.format(new Date()); }; tickClock(); setInterval(tickClock, 5000); }
+{ const tickClock = () => { const el = $('hClock'); if (el) el.textContent = HM.format(new Date(NOWMS())); }; tickClock(); setInterval(tickClock, 5000); }
 // keyboard shortcuts card (press ? or H)
 function showKeys() {
   const K = [['Q', 'Mark us as queued (or back at the pit)'], ['N / P', 'Next / previous match (demo mode)'], ['F', 'Fullscreen'], ['G', 'Open Green Light'],
-    ['M', 'Pit Map', 'pit'], ['C', 'Scouting', 'scout'], ['D', 'Drive Team', 'drive'], ['R', 'Robot Stats', 'bot'], ['W', 'Showcase', 'show'], ['V', 'Family view (TVs and phones)'], ['U', 'Team Hub (pit screen, who is online, history)', 'team'],
+    ['M', 'Pit Map', 'pit'], ['C', 'Scouting', 'scout'], ['D', 'Staffing', 'drive'], ['R', 'Robot Stats', 'bot'], ['W', 'Showcase', 'show'], ['V', 'Family view (TVs and phones)'], ['U', 'Team Hub (pit screen, who is online, history)', 'team'],
     ['T', 'Next theme'], ['K', 'Dark / light mode'], ['S', 'Next style'], ['L', 'Next layout'], ['[ ]', 'Smaller / bigger stream'], ['- +', 'Smaller / bigger text'], ['? or H', 'This list']]
     .filter(x => !x[2] || (feat(x[2]) && (x[2] !== 'team' || window.teamTabOn?.())));
   $('keysList').innerHTML = K.map(([k, t]) => `<kbd>${k}</kbd><span>${t}</span>`).join('');
@@ -633,20 +639,20 @@ const KEYMAP = {
   m:{ d:'Open or close the Pit Map. From another tab it goes back to the pit view.', ft:'pit' },
   c:{ d:'Open or close Scouting.', ft:'scout' },
   w:{ d:'Open or close the Showcase.', ft:'show' },
-  d:{ d:'Open or close Drive Team.', ft:'drive' },
+  d:{ d:'Open or close Staffing.', ft:'drive' },
   r:{ d:'Open or close Robot Stats.', ft:'bot' },
   u:{ d:'Open or close the Team Hub. Hosted site, signed in as a team member only.', ft:'team' },
   v:{ d:'Show or hide Family view (for TVs and phones).' },
-  t:{ d:'Next theme.' }, s:{ d:'Next style.' }, l:{ d:'Next layout for the tab you are on (Match Tracker, Scouting, Pit Map, Drive Team, Pit Tasks, Batteries, Robot Stats), or for Family view while it is open. Not on phones.' }, k:{ d:'Switch between dark and light mode.' },
+  t:{ d:'Next theme.' }, s:{ d:'Next style.' }, l:{ d:'Next layout for the tab you are on (Match Tracker, Scouting, Pit Map, Staffing, Pit Tasks, Batteries, Robot Stats), or for Family view while it is open. Not on phones.' }, k:{ d:'Switch between dark and light mode.' },
   n:{ d:'Next demo match. Demo mode only, and only on the pit screen (a screen following the pit cannot move it).' },
   p:{ d:'Previous demo match. Demo mode only, and only on the pit screen.' },
   q:{ d:'Mark us as queued, or back at the pit. Does nothing during a match.' },
   '[':{ d:'Smaller stream.' }, ']':{ d:'Bigger stream.' },
   '-':{ d:'Smaller text.' }, '=':{ d:'Bigger text (the + key).' },
   h:{ d:'Show the shortcut list.' },
-  z:{ d:'With Ctrl: undo the last change on the Drive Team staffing board (Pit, Scouting, People). Add Shift to redo.', v:1 }, y:{ d:'With Ctrl: redo on the Drive Team staffing board.', v:1 },
+  z:{ d:'With Ctrl: undo the last change on the Staffing board (Pit, Scouting, People). Add Shift to redo.', v:1 }, y:{ d:'With Ctrl: redo on the Staffing board.', v:1 },
   '/':{ d:'Show the shortcut list when pressed with Shift (the ? key).' },
-  Escape:{ d:'Close the open menu or editor: theme lists, custom theme editor, Look menu, Drive Team pick, scouting brush on the staffing board, Pit Map, Scouting team panel, Family view.', v:1 },
+  Escape:{ d:'Close the open menu or editor: theme lists, custom theme editor, Look menu, Staffing pick, scouting brush on the staffing board, Pit Map, Scouting team panel, Family view.', v:1 },
   ArrowLeft:{ d:'Previous slide. Showcase only.', v:1 }, ArrowRight:{ d:'Next slide. Showcase only.', v:1 },
   ' ':{ d:'Pause or play the slideshow (Showcase). In Scouting, also opens the focused row.', v:1 },
   Enter:{ d:'Confirm in forms: add checklist items, jump to the next battery field and save, Pit Map find, sign-in, invite links, and open the focused Scouting row.', v:1 }
@@ -896,7 +902,7 @@ const when = m => {
 function fmtTime(sec) {
   if (!sec) return 'Time not posted yet';
   const d = new Date(sec * 1000);
-  const diff = Math.round((sec * 1000 - Date.now()) / 60000);
+  const diff = Math.round((sec * 1000 - NOWMS()) / 60000);
   const t = HM.format(d);
   if (diff > 0) return LONGW() ? `${t} (in about ${diff} minute${diff === 1 ? '' : 's'})` : `${t} (in ~${diff} min)`;
   if (diff < 0) return LONGW() ? `${t} (${-diff} minute${diff === -1 ? '' : 's'} behind)` : `${t} (${-diff} min behind)`;
@@ -965,7 +971,7 @@ function idleInfo(A, mine) {
     case 'pre': {
       const sd = eventInfo && eventInfo.start_date ? new Date(eventInfo.start_date + 'T00:00:00').toLocaleDateString([], { weekday:'short', month:'short', day:'numeric' }) : '';
       if (A.phase === 'pre' && lastMatches.some(m => m.comp_level === 'pm')) return { big:'Practice done', sub:'The qualification schedule is not posted yet.', sub2:'', banner:'Standing by' };
-      const st = eventInfo && eventInfo.start_date ? new Date(eventInfo.start_date + 'T08:00:00').getTime() : 0, left = st - Date.now();
+      const st = eventInfo && eventInfo.start_date ? new Date(eventInfo.start_date + 'T08:00:00').getTime() : 0, left = st - NOWMS();
       if (left > 3600000) {   // the event hasn't started: count down to it
         const dd = Math.floor(left / 86400000), hh = Math.floor(left % 86400000 / 3600000);
         return { big: dd >= 1 ? `${dd} day${dd > 1 ? 's' : ''}` + (dd < 3 && hh ? ` ${hh} h` : '') : `${hh} hour${hh === 1 ? '' : 's'}`, sub:`until ${eventInfo.short_name || eventInfo.name || 'the event'} starts (${sd}).`, sub2:'Matches post closer to the event.', banner:'Counting down' };
@@ -1025,7 +1031,7 @@ let lastTouch = Date.now(), attracting = false;
 setInterval(() => {
   if (!feat('attract') || !feat('show') || isPhone()) { attracting = false; return; }
   const ms = sortMatches(lastMatches || []), next = ms.filter(m => sideOf(m, curTeam())).find(m => !done(m)), w = next && when(next);
-  const mins = w ? (w * 1000 - Date.now()) / 60000 : Infinity, onMatch = !document.querySelector('#viewTabs .active') || document.querySelector('#viewTabs .active').dataset.view === 'match';
+  const mins = w ? (w * 1000 - NOWMS()) / 60000 : Infinity, onMatch = !document.querySelector('#viewTabs .active') || document.querySelector('#viewTabs .active').dataset.view === 'match';
   if (!attracting && onMatch && mins > 40 && Date.now() - lastTouch > 180000) { attracting = true; VIEWS.show(); }
   else if (attracting && (mins <= 30 || !window.showIsOpen?.())) { attracting = false; if (window.showIsOpen?.()) VIEWS.match(); }
 }, 20000);
@@ -1176,7 +1182,7 @@ function render() {
   $('ourAway').classList.add('hot'); $('ourAway').classList.remove('warn');
   $('nextLabel').textContent = `Team ${curTeam()} \u00b7 Next match` + (needQ ? ' \u00b7 TAP WHEN QUEUED' : '');
   // queue timing: time until we should queue, or how long ago we should have
-  const qEl = $('ourQueue'), qt = queueTime(next, ms, nm), dMin = qt ? Math.round((qt * 1000 - Date.now()) / 60000) : null;
+  const qEl = $('ourQueue'), qt = queueTime(next, ms, nm), dMin = qt ? Math.round((qt * 1000 - NOWMS()) / 60000) : null;
   let qTxt = '';
   if (inMatch) qTxt = '';
   else if (stat.v === 'queue') { const s = stat.at ? Math.round((Date.now() - stat.at) / 60000) : 0; qTxt = s >= 1 ? `IN QUEUE - queued ${fmtDur(s)} ago` : 'IN QUEUE - queued just now'; }
@@ -1277,10 +1283,12 @@ function demoBuild() {
   const all = sortMatches(demo.matches), now = Date.now() / 1000;
   const qCount = all.filter(m => m.comp_level === 'qm').length;
   const ms = demo.step < qCount ? all.slice(0, qCount) : all;
+  const real = realDemo(); let last = 0;
+  { const cur = ms[Math.min(demo.step, ms.length - 1)]; demo.vT = real && cur && cur.time ? cur.time : 0; demo.vAt = Date.now(); }
   lastMatches = ms.map((m, i) => {
     const c = JSON.parse(JSON.stringify(m)), played = i < demo.step;
-    c.predicted_time = now + (i - demo.step) * 420;
-    c.actual_time = played ? c.predicted_time : null;
+    if (real && m.time) { c.predicted_time = m.time; last = m.time; c.actual_time = played ? (m.actual_time || m.time) : null; }
+    else { c.predicted_time = real && last ? last + 420 : now + (i - demo.step) * 420; last = c.predicted_time; c.actual_time = played ? c.predicted_time : null; }
     if (!played) { c.alliances.red.score = -1; c.alliances.blue.score = -1; c.winning_alliance = ''; }
     return c;
   });
@@ -1417,7 +1425,7 @@ function lockEventFields() {
 $('btnSettings').onclick = () => {
   $('fKey').value = cfg.key; $('fEvent').value = cfg.event; $('fTeam').value = cfg.team;
   $('fStream').value = cfg.stream; $('fNexus').value = cfg.nexus || ''; $('fTPW').value = cfg.tpw || ''; $('fGL').value = cfg.greenlight || ''; $('fPoll').value = cfg.poll; $('fAlert').value = cfg.alert;
-  setMode(cfg.demo ? 'demo' : 'live'); $('fDemoEvent').value = cfg.demoEvent; $('fSpeed').value = cfg.speed; $('fStart').value = cfg.start;
+  setMode(cfg.demo ? 'demo' : 'live'); $('fDemoEvent').value = cfg.demoEvent; $('fSpeed').value = cfg.speed; $('fDemoReal').checked = cfg.demoReal !== false; $('fStart').value = cfg.start;
   lockEventFields();
   $('err').textContent = ''; $('dlg').showModal(); setSTab(!cfg.key ? 'keys' : 'event'); loadWebcasts(); loadPast(); loadMyEvents();
 };
@@ -1436,7 +1444,7 @@ function quickTeam() {
   const cur = document.querySelector('#viewTabs [data-view].active'); if (cur && cur.dataset.view !== 'match' && VIEWS[cur.dataset.view]) VIEWS[cur.dataset.view]();   // reopen the open tab so it redraws for the new team
   if (!cfg.demo) { refresh(); clearInterval(timer); timer = setInterval(refresh, Math.max(10, Number(cfg.poll) || 30) * 1000); }
 }
-const DATA_KEYS = ['key', 'event', 'team', 'stream', 'nexus', 'tpw', 'greenlight', 'poll', 'alert', 'demo', 'demoEvent', 'speed', 'start'];
+const DATA_KEYS = ['key', 'event', 'team', 'stream', 'nexus', 'tpw', 'greenlight', 'poll', 'alert', 'demo', 'demoEvent', 'demoReal', 'speed', 'start'];
 const same = (x, y) => (typeof x === 'boolean' || typeof y === 'boolean') ? !!x === !!y : String(x ?? '') === String(y ?? '');   // form fields come back as strings
 const onlyTeamChanged = (a, b) => !same(a.team, b.team) && DATA_KEYS.every(k => k === 'team' || same(a[k], b[k])) && (b.demo ? !!demo.matches : !!eventInfo);
 $('btnSave').onclick = () => {
@@ -1448,7 +1456,7 @@ $('btnSave').onclick = () => {
   if (gl && !/^https?:\/\//i.test(gl)) gl = 'http://' + gl;
   window.__prevCfg = Object.assign({}, cfg);
   cfg = Object.assign({}, cfg, { key:$('fKey').value.trim(), event:ev, team, stream:$('fStream').value.trim(), nexus:$('fNexus').value.trim(), tpw:$('fTPW').value.trim(), greenlight:gl, poll:$('fPoll').value, alert:$('fAlert').value,
-          demo:$('fDemo').checked, demoEvent, speed:$('fSpeed').value, start:$('fStart').value });
+          demo:$('fDemo').checked, demoEvent, demoReal:$('fDemoReal').checked, speed:$('fSpeed').value, start:$('fStart').value });
   const prev = window.__prevCfg || {}; delete window.__prevCfg;
   persist();
   if (onlyTeamChanged(prev, cfg)) { $('dlg').close(); updateGL(); quickTeam(); return; }
