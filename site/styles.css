@@ -2730,3 +2730,17 @@ body.ob-tour.autohide { padding-top:var(--ob-hh,50px); box-sizing:border-box; }
 .st-ghost.stop { border-color:#1a0000; }
 /* phones: the tool strip scrolls away instead of sticking (it is tall), so the column headers must stick at the top, not below a gap the size of the strip */
 @media (max-width:700px) { #driveView { --tbh:0px !important; } }
+
+/* FieldScout */
+#fsControls:not([hidden]) { display:flex; gap:8px; }
+#fsKey { flex:1; min-width:0; }
+#fsStatus { margin:6px 0; font-size:13px; line-height:1.4; }
+#fsPit { color:var(--mute); font-size:clamp(10px, 3.5cqh, 15px); line-height:1.25; text-align:center; }
+#fsPit.fs-warn { color:var(--text); font-weight:700; }
+.fs-epa { font-size:.55em; font-weight:700; font-variant-numeric:tabular-nums; }
+#fsSync:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin:10px; padding:10px 14px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); }
+#fsSync label { display:flex; align-items:center; gap:6px; }
+#fsSync small { color:var(--mute); }
+#fsSync #fsTotal { width:8em; padding:5px; color:var(--text); background:var(--field); border:1px solid var(--line); border-radius:5px; }
+#fsSync.fs-warn, #fsPit.fs-warn { border-left:5px solid #ec9919; padding-left:8px; }
+#fsGap { font-weight:700; }

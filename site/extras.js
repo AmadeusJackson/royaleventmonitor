@@ -684,7 +684,7 @@
       const d = await r.json().catch(() => ({}));
       if (r.status === 401 && sess && path !== '/api/login') { signOut(true); throw new Error('Signed out'); }
       if (r.status === 409) return d;
-      if (!r.ok) throw new Error(d.error || ('Error ' + r.status));
+      if (!r.ok) throw Object.assign(new Error(d.error || ('Error ' + r.status)), {status:r.status});
       return d;
     } finally { clearTimeout(to); }
   };
@@ -722,7 +722,7 @@
   dlg.addEventListener('cancel', e => e.preventDefault());
   const showGate = () => { const closeSet = () => { try { if ($('dlg').open) $('dlg').close(); } catch {} }; closeSet(); setTimeout(closeSet, 300); setTimeout(closeSet, 1200); if (!dlg.open) dlg.showModal(); $(sess ? 'lTok' : 'lTeam').focus(); };
   const signOut = (silent, fromOther) => {
-    clearTimeout(pollT); clearTimeout(pushT); const old = sess; sess = null;
+    clearTimeout(pollT); clearTimeout(pushT); const old = sess; sess = null; window.fieldScout?.reset();
     if (!fromOther) { try { localStorage.removeItem(SESS); localStorage.removeItem(STK); } catch {} }
     window.admApply?.(null); S = { team:'', since:0, act:0, k:{} }; lastSig = ''; pit = null; pitKey = '~'; pitReady = false; paintFollow(); window.pitSyncFollow?.();
     if (!silent && old && !fromOther) fetch('/api/logout', { method:'POST', headers:{ authorization:'Bearer ' + old.sid } }).catch(() => {});
@@ -730,7 +730,7 @@
   };
   // Everything saved on this computer that belongs to one team (keys, event, checklist, batteries, scouting caches...). Looks, layouts and screen setup are kept.
   const LASTT = 'frcTeam.last.v1';
-  const TEAM_LOCAL = ['frcTracker.teams.v1', 'frcTracker.past.v1', 'frcTracker.sbCache.v1', 'frcTracker.rankmove.v1', 'frcTracker.cheer.v1', 'frcTracker.scoutSrc.v1', 'frcTracker.scoutTool.v1', 'frcCloud.v1', 'frcCloud.bak.v1', 'frcPit.media.v3', 'frcStaff.me.v1', 'frcStaff.rem.v1', 'frcTeam.msg.v1', 'frcTeam.msgbn.v1', BAKK];
+  const TEAM_LOCAL = ['rem.fieldscout.v1', 'frcTracker.teams.v1', 'frcTracker.past.v1', 'frcTracker.sbCache.v1', 'frcTracker.rankmove.v1', 'frcTracker.cheer.v1', 'frcTracker.scoutSrc.v1', 'frcTracker.scoutTool.v1', 'frcCloud.v1', 'frcCloud.bak.v1', 'frcPit.media.v3', 'frcStaff.me.v1', 'frcStaff.rem.v1', 'frcTeam.msg.v1', 'frcTeam.msgbn.v1', BAKK];
   const wipeTeamData = newTeam => {
     TEAM_KEYS.concat(TEAM_LOCAL).forEach(k => { try { localStorage.removeItem(k); } catch {} });
     const cur = P(g(LS) || '{}') || {};

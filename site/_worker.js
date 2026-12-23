@@ -29,6 +29,7 @@ const setup = db => ready || (ready = (async () => {
     db.prepare('CREATE INDEX IF NOT EXISTS activity_team_id ON activity (team, id)'),
     db.prepare('CREATE INDEX IF NOT EXISTS activity_team_ts ON activity (team, ts)'),
     // Purple Warehouse access token per team. Only this server ever reads it; no route sends it back to a browser.
+    db.prepare('CREATE TABLE IF NOT EXISTS fieldscout_login (team TEXT NOT NULL, event TEXT NOT NULL, origin TEXT NOT NULL, token TEXT NOT NULL, PRIMARY KEY(team,event))'),
     db.prepare('CREATE TABLE IF NOT EXISTS tpw_login (team TEXT PRIMARY KEY, token TEXT NOT NULL, set_by TEXT NOT NULL, set_at INTEGER NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS presence (team TEXT NOT NULL, name_id TEXT NOT NULL, name TEXT NOT NULL, seen INTEGER NOT NULL, view TEXT NOT NULL, PRIMARY KEY (team, name_id))'),
     // who the pit person is (one per team): their devices publish the live screen, everyone else follows it
@@ -187,11 +188,73 @@ async function adminRoute(req, env, url, now) {
     if (!mm[2] && method === 'DELETE') {
       const b = await body();
       if (String(b.confirm || '').trim() !== id) return json({ error: 'Send {"confirm":"' + id + '"} to delete this team and all its data.' }, 400);
-      await db.batch(['teams', 'sessions', 'invites', 'members', 'team_data', 'activity', 'presence', 'tpw_login', 'messages'].map(t => db.prepare('DELETE FROM ' + t + ' WHERE team = ?').bind(id)));
+      await db.batch(['teams', 'sessions', 'invites', 'members', 'team_data', 'activity', 'presence', 'tpw_login', 'fieldscout_login', 'messages'].map(t => db.prepare('DELETE FROM ' + t + ' WHERE team = ?').bind(id)));
       return json({ ok: true });
     }
   }
   return json({ error: 'Not found.' }, 404);
+}
+
+// One trusted FieldScout deployment per site. Never send a team key to a browser-provided URL.
+async function fieldScout(req, env, url, s) {
+  if (s.kind === 'family') return ADMIN_ONLY();
+  const event = url.searchParams.get('event') || '';
+  if (!/^[a-z0-9_-]{1,48}$/.test(event)) return json({ error:'Enter a FieldScout event code.' }, 400);
+  const db = env.DB;
+  if (req.method !== 'GET' && !isAdm(s)) return ADMIN_ONLY();
+  if (req.method === 'DELETE') {
+    await db.prepare('DELETE FROM fieldscout_login WHERE team=? AND event=?').bind(s.team, event).run();
+    return json({ connected:false });
+  }
+  const saved = await db.prepare('SELECT token, origin FROM fieldscout_login WHERE team=? AND event=?').bind(s.team, event).first();
+  const origin = (env.FIELDSCOUT_ORIGIN || '').replace(/\/$/, '');
+  if (!/^https:\/\/[a-z0-9.-]+$/i.test(origin)) return json({ enabled:false, connected:false, saved:!!saved });
+  let key;
+  if (req.method === 'PUT') {
+    const body = await req.json().catch(() => null);
+    key = body?.key;
+    if (typeof key !== 'string' || !/^fs_read_[a-f0-9]{64}$/.test(key))
+      return json({ error:'Use a FieldScout read-only key for this event.' }, 400);
+  } else if (req.method === 'GET') {
+    if (!saved) return json({ enabled:true, connected:false });
+    if (saved.origin !== origin) return json({ connected:true, problem:'FieldScout server changed. Reconnect this event.' });
+    key = saved.token;
+  } else return json({ error:'Unsupported method.' }, 405);
+
+  // Never forward an upstream 401 (the dashboard treats that as a signed-out session).
+  const problem = message => req.method === 'PUT' ? json({ error:message }, 400)
+    : json({ connected:true, problem:message });
+  let snapshot;
+  try {
+    const r = await fetch(origin + '/v1/events/' + event + '/teams', {
+      headers:{ Authorization:'Bearer ' + key }, redirect:'error', signal:AbortSignal.timeout(8000)
+    });
+    if (r.status === 401) return problem('FieldScout key invalid or revoked. Reconnect this event.');
+    if (r.status === 403) return problem('FieldScout key belongs to another event.');
+    if (r.status === 404) return problem('Sync this event in FieldScout first.');
+    if (!r.ok) throw new Error();
+    const data = await r.json();
+    if (String(data.owner) !== s.team || data.event !== event) return problem('FieldScout team or event does not match.');
+    if (!Number.isFinite(Date.parse(data.updatedAt)) || !Number.isSafeInteger(data.revision) ||
+        !Array.isArray(data.teams) || data.teams.length > 1000) throw new Error();
+    const seen = new Set();
+    const fields = ['teamNumber','matches','projectedEPA','averageOffense','averageAuto','averageTeleop','averageEndgame','averageDefense','breakdownRate'];
+    const teams = data.teams.map(t => {
+      if (!Number.isSafeInteger(t.teamNumber) || t.teamNumber < 1 || seen.has(t.teamNumber) ||
+          !Number.isSafeInteger(t.matches) || t.matches < 1 || t.breakdownRate < 0 || t.breakdownRate > 1 ||
+          !fields.every(f => Number.isFinite(t[f]))) throw new Error();
+      seen.add(t.teamNumber);
+      return Object.fromEntries(fields.map(f => [f, t[f]]));
+    });
+    snapshot = { event, revision:data.revision, updatedAt:new Date(data.updatedAt).toISOString(), teams };
+  } catch {
+    return json({ error:'Cannot refresh FieldScout right now.' }, 503);
+  }
+  if (req.method === 'PUT') {
+    await db.prepare('INSERT INTO fieldscout_login(team,event,origin,token) VALUES(?,?,?,?) ON CONFLICT(team,event) DO UPDATE SET origin=excluded.origin, token=excluded.token')
+      .bind(s.team, event, origin, key).run();
+  }
+  return json({ connected:true, snapshot });
 }
 
 export default {
@@ -587,6 +650,8 @@ export default {
         ]);
         return json({ ok: true, ver: base + 1, ts: now });
       }
+
+      if (url.pathname === '/api/fieldscout') return await fieldScout(req, env, url, s);
 
       // Purple Warehouse: this server signs in for the team and passes the shared scouting table along
       if (url.pathname === '/api/tpw/login') {

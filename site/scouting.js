@@ -15,6 +15,7 @@
   const SRC = [
     { id:'tba', name:'The Blue Alliance', what:'Rankings, record, OPR', w:40 },
     { id:'sb', name:'Statbotics', what:'EPA', w:100 },
+    { id:'fs', name:'FieldScout', what:'Projected EPA', w:0 },
     { id:'ours', name:'Purple Warehouse', what:'Our scouts', w:80, scout:true },
     { id:'shared', name:'Purple Warehouse', what:'Other teams\u2019 scouts', w:40, scout:true },
     { id:'tps', name:'Purple Standard', what:'Other scouting apps', w:30, scout:true }
@@ -193,7 +194,10 @@
 
   async function load() {
     const ev = evKey();
-    if (!ev || !cfg.key) { S.st = { tba:{ txt:'Add an API key and an event in Settings.', bad:true } }; S.loaded = true; render(); return; }
+    if (!ev || !cfg.key) {
+      S.st = { tba:{ txt:'Add an API key and an event in Settings.', bad:true } };
+      S.loading = false; S.loaded = true; compute(); render(); return;
+    }
     S.loading = true; S.ctx = ctxKey(); render();
     const ctx = S.ctx;
     const [rk, op, tm, sb, tp, tw] = await Promise.allSettled([
@@ -334,7 +338,15 @@
   // Each switched-on source gives a team a score relative to the rest of the event (how many standard deviations above average).
   // Those are blended by weight, then "past events" (Statbotics EPA at the start of this event) is mixed in by the slider,
   // and the result is turned back into points using the event's EPA (or OPR) spread, so alliances can be added up.
-  const COMP = { tba:t => t.opr, sb:t => t.epa };
+  // Event summaries never become simulated matches or individual scouting entries.
+  const fsRow = t => S.hasFS ? window.fieldScout?.summary(t.n) : undefined;
+  const fsFields = [
+    ['Matches', 'matches', String, 0], ['Projected EPA', 'projectedEPA', v => fmt(v), 1],
+    ['Auto', 'averageAuto', v => fmt(v), 1], ['Teleop', 'averageTeleop', v => fmt(v), 1],
+    ['Endgame', 'averageEndgame', v => fmt(v), 1], ['Offense', 'averageOffense', v => fmt(v), 1],
+    ['Defense', 'averageDefense', v => fmt(v), 1], ['Breakdown', 'breakdownRate', pctValue => Math.round(pctValue * 100) + '%', -1]
+  ];
+  const COMP = { tba:t => t.opr, sb:t => t.epa, fs:t => fsRow(t)?.projectedEPA };
   SCOUTS.forEach(s => { COMP[s] = t => agg(t, S.metric, s); });
   const stat = vals => { const v = vals.filter(x => x != null && isFinite(x)); if (v.length < 2) return null;
     const m = v.reduce((a, b) => a + b, 0) / v.length, sd = Math.sqrt(v.reduce((a, b) => a + (b - m) * (b - m), 0) / v.length); return sd > 1e-9 ? { m, sd } : null; };
@@ -344,6 +356,10 @@
     return Math.min(.9, med / (med + 3));
   }
   function compute() {
+    const fs = window.fieldScout, numbers = fs?.numbers() || [];
+    S.st.fs = { txt:fs?.status() || '', warn:!!numbers.length, bad:!!fs?.hasProblem() };
+    S.hasFS = numbers.length > 0;
+    numbers.forEach(T);
     const teams = Object.values(S.t);
     S.ostat = {};   // event average and spread of every field the Overall score uses (over the scouting sources that are on)
     overallFields().forEach(f => { const st = stat(teams.map(t => agg(t, f.p))); if (st) S.ostat[f.p] = st; });
@@ -395,7 +411,7 @@
   }
   function computeAcc() {
     const ms = sortMatches(lastMatches).filter(m => m.comp_level === 'qm' && done(m));
-    const val = { tba:t => t.opr, sb:t => t.epa, past:t => t.zPast, pow:t => t.pow };
+    const val = { tba:t => t.opr, sb:t => t.epa, fs:COMP.fs, past:t => t.zPast, pow:t => t.pow };
     SCOUTS.forEach(sid => { val[sid] = (t, m) => aggBefore(t, S.metric, sid, m.match_number); });
     const acc = {};
     for (const k of Object.keys(val)) {
@@ -413,7 +429,7 @@
     S.acc = acc;
   }
   const accTxt = k => { const a = S.acc && S.acc[k]; return a ? `${Math.round(a.ok / a.n * 100)}% right (${a.ok} of ${a.n})` : ''; };
-  const ACC_TIP = { tba:'OPR is worked out from these same matches, so this is with hindsight.', sb:'Current EPA already includes these matches, so this is with hindsight.',
+  const ACC_TIP = { fs:'Projected EPA includes already played matches, so this is with hindsight.', tba:'OPR is worked out from these same matches, so this is with hindsight.', sb:'Current EPA already includes these matches, so this is with hindsight.',
     ours:'Uses only our scouting from matches before each one: a fair test.', shared:'Uses only other teams\u2019 scouting from matches before each one: a fair test.', tps:'Uses only entries from matches before each one: a fair test.' };
 
   // math
@@ -446,7 +462,7 @@
   const tn = (k, cls = '') => { const n = num(k); return `<button type="button" class="sc-tn ${cls} ${n === String(curTeam()) ? 'us' : ''}" data-team="${n}">${n}</button>`; };
 
   // source bar
-  const srcList = () => SRC.filter(s => s.id !== 'tps' || cfg.tpw || S.cnt.tps);
+  const srcList = () => SRC.filter(s => s.id === 'fs' ? S.st.fs?.txt : s.id !== 'tps' || cfg.tpw || S.cnt.tps);
   function share(id) {   // this source's slice of the "this event" part of the rating
     const ids = (S.avail || []).filter(k => wt(k));
     const tot = ids.reduce((a, k) => a + wt(k), 0); return tot && wt(id) ? wt(id) / tot : 0;
@@ -466,7 +482,7 @@
     const fs = fieldsOn(), p = S.metric;
     const opt = f => `<option value="${esc(f.p)}" ${f.p === p ? 'selected' : ''}>${esc(f.label)}${f.bool ? ' (yes/no)' : ''}</option>`;
     const com = fs.filter(f => !f.bool && COMMON.test(f.label)), rest = fs.filter(f => !com.includes(f));
-    const stat = `<div class="sx sx-stat"><div class="sx-top"><b>Scouting stat</b></div><div class="sx-what">What our scouting rates teams by</div>` +
+    const stat = !fs.length && S.hasFS ? '' : `<div class="sx sx-stat"><div class="sx-top"><b>Scouting stat</b></div><div class="sx-what">What our scouting rates teams by</div>` +
       (fs.length ? `<select data-sel="metric" aria-label="Scouting stat">${overallFields().length ? `<optgroup label="Best overall">${opt(OVERALL)}</optgroup>` : ''}` +
         (com.length ? `<optgroup label="Common">${com.map(opt).join('')}</optgroup>` : '') + (rest.length ? `<optgroup label="Everything else">${rest.map(opt).join('')}</optgroup>` : '') + `</select>` +
         (p === '__overall' ? `<div class="sx-what">Every count and rating, compared with the rest of the event and averaged (${overallFields().length} fields).</div>` : '')
@@ -507,6 +523,7 @@
     const n = num(k), t = S.t[n] || {}, bits = [];
     if (on('tba') && t.rank != null) bits.push(`#${t.rank}`);
     if (S.hasPow && t.pow != null) bits.push(`<b>${fmt(t.pow)}</b> ${S.pts ? 'pts' : 'rating'}`);
+    if (on('fs') && fsRow(t)) bits.push(`FS EPA ${fmt(COMP.fs(t))}`);
     if (on('sb') && t.epa != null) bits.push(`EPA ${fmt(t.epa)}`);
     if (on('tba') && t.opr != null) bits.push(`OPR ${fmt(t.opr)}`);
     const p = S.metric; if (p && entsOn(t).length) bits.push(`${esc(p === '__overall' ? 'Scouting' : fieldOf(p).label)} ${mfmt(mval(t, p), p)}`);
@@ -524,7 +541,8 @@
           `<div class="sc-cbar"><span style="width:${(Math.abs(av) / tot * 100).toFixed(1)}%;background:${cv(sd.ourC)}"></span><span style="width:${(Math.abs(bv) / tot * 100).toFixed(1)}%;background:${cv(sd.oppC)}"></span></div>` +
           `<span style="color:${cv(sd.oppC)}">${mfmt(b.v, f.p)}${star(b)}</span></div></div>`;
       }).join('') + `</div><div class="sc-legend">Scouting totals per alliance (ratings are averaged). * = a team has no scouting from the sources that are on.</div>`;
-    } else cmp = `<div class="sc-legend">${LOCALCOPY ? 'Scouting comparisons need Purple Warehouse, which only works on royaleventmonitor.com.' : hasTPW() ? 'No scouting entries from the sources that are on yet.' : 'Connect Purple Warehouse in Settings > API keys to compare scouting stats here.'}</div>`;
+    } else if (S.hasFS && on('fs')) cmp = '<div class="sc-legend">FS EPA is FieldScout projected EPA. Select a team for its event averages.</div>';
+    else cmp = `<div class="sc-legend">${LOCALCOPY ? 'Scouting comparisons need Purple Warehouse, which only works on royaleventmonitor.com.' : hasTPW() ? 'No scouting entries from the sources that are on yet.' : 'Connect Purple Warehouse in Settings > API keys to compare scouting stats here.'}</div>`;
     return `<div class="sc-vs">
         <div class="sc-sidebox" style="--c:${cv(sd.ourC)}"><div class="sc-t">${names[0]} (${sd.ourC})</div><div class="sc-pts">${S.hasPow ? fmt(A.mean, 0) : '--'}<small>${esc(ptsLbl())}</small></div>${sd.ours.map(k => teamLine(k, us)).join('')}</div>
         <div class="sc-prob"><span class="sc-mute sc-small">Win chance</span><b style="color:${p == null ? 'inherit' : `color-mix(in srgb, ${heat(p)} 62%, var(--text))`}">${pct(p)}</b>
@@ -574,12 +592,19 @@
     ['rp', null, t => t.rp, -1, 'tba'],
     ['pow', 'Rating', t => t.pow, -1, 'pow'],
     ['epa', 'EPA', t => t.epa, -1, 'sb'],
+    ['fs', 'FS EPA', COMP.fs, -1, 'fs'],
     ['opr', 'OPR', t => t.opr, -1, 'tba'],
     ['dpr', 'DPR', t => t.dpr, 1, 'tba'],
     ['tpw', null, t => mval(t), -1, 'scout'],
     ['ent', 'Scouted', t => entsOn(t).length, -1, 'scout']
   ];
-  const colOn = c => !c[4] || (c[4] === 'pow' ? S.hasPow : c[4] === 'scout' ? SCOUTS.some(on) && fieldsOn().length : on(c[4]));
+  function colOn(c) {
+    const source = c[4];
+    if (source === 'fs') return S.hasFS && on('fs');
+    if (source === 'pow') return S.hasPow;
+    if (source === 'scout') return SCOUTS.some(on) && fieldsOn().length;
+    return !source || on(source);
+  }
   function rTable(c) {
     const el = $('scTableCard'), prev = el.querySelector('.sc-scroll'), keep = prev ? prev.scrollTop : 0;
     const p = S.metric, pf = p ? fieldOf(p) : null;
@@ -587,7 +612,7 @@
     const ally = {}; if (sd) { sd.ours.forEach(k => ally[num(k)] = sd.ourC); sd.theirs.forEach(k => ally[num(k)] = sd.oppC); }
     const cols = COLS.filter(colOn);
     let col = cols.find(x => x[0] === S.sort.k); if (!col) { col = cols.find(x => x[0] === 'pow') || cols[0]; S.sort = { k:col[0], d:col[3] }; }
-    let rows = Object.values(S.t).filter(t => t.rank != null || t.opr != null || t.epa != null || t.ents.length);
+    let rows = Object.values(S.t).filter(t => t.rank != null || t.opr != null || t.epa != null || t.ents.length || fsRow(t));
     const q = S.filter.trim().toLowerCase();
     if (q) rows = rows.filter(t => t.n.includes(q) || nickOf(t.n).toLowerCase().includes(q));
     rows.sort((a, b) => { const x = col[2](a), y = col[2](b); if (x == null && y == null) return +a.n - +b.n; if (x == null) return 1; if (y == null) return -1; return (x - y) * S.sort.d || (+a.n - +b.n); });
@@ -601,6 +626,7 @@
       case 'rp': return `<td>${fmt(t.rp, 2)}</td>`;
       case 'pow': { const f = t.pow == null || !isFinite(powMax) || powMax === powMin ? 0 : (t.pow - powMin) / (powMax - powMin);
         return `<td class="pw"><span class="sc-pw" style="--f:${(f * 100).toFixed(0)}%">${fmt(t.pow)}</span></td>`; }
+      case 'fs': return `<td>${fmt(COMP.fs(t))}</td>`;
       case 'epa': return `<td>${fmt(t.epa)}</td>`;
       case 'opr': return `<td>${fmt(t.opr)}</td>`;
       case 'dpr': return `<td>${fmt(t.dpr)}</td>`;
@@ -663,7 +689,7 @@
   function rCover(c) {
     const el = $('scCover');
     if (!hasTPW()) { el.innerHTML = `<div class="sc-head"><h2>Scouting coverage</h2></div><div class="sc-empty">Connect Purple Warehouse in Settings > API keys.</div>`; return; }
-    const teams = Object.values(S.t).filter(t => t.rank != null || t.opr != null || t.ents.length || t.epa != null);
+    const teams = Object.values(S.t).filter(t => t.rank != null || t.opr != null || t.ents.length || t.epa != null || fsRow(t));
     const have = teams.filter(t => entsOn(t).length).length, n = teams.reduce((a, t) => a + entsOn(t).length, 0);
     const sd = c.next ? sidesOf(c.next, c.us) : null, nextSet = new Set(sd ? sd.ours.concat(sd.theirs).map(num) : []);
     const low = teams.slice().sort((a, b) => entsOn(a).length - entsOn(b).length || +a.n - +b.n).slice(0, 16);
@@ -693,7 +719,7 @@
   const TKEY = 'frcTracker.scoutTool.v1';
   try { S.tool = localStorage.getItem(TKEY) || 'table'; } catch { S.tool = 'table'; }
   if (!TOOLS.some(t => t[0] === S.tool)) S.tool = 'table';
-  const teamList = () => Object.values(S.t).filter(t => t.rank != null || t.opr != null || t.epa != null || t.ents.length).sort((a, b) => +a.n - +b.n);
+  const teamList = () => Object.values(S.t).filter(t => t.rank != null || t.opr != null || t.epa != null || t.ents.length || fsRow(t)).sort((a, b) => +a.n - +b.n);
   const datalist = () => `<datalist id="scTeamsDL">${teamList().map(t => `<option value="${t.n}">${esc(nickOf(t.n))}</option>`).join('')}</datalist>`;
   function rTools(c) {
     const el = $('scTools');
@@ -757,6 +783,8 @@
     if (on('tba')) R.push(['OPR', t => t.opr, v => fmt(v), 1], ['DPR (lower = better defense)', t => t.dpr, v => fmt(v), -1], ['CCWM', t => t.ccwm, v => fmt(v), 1]);
     if (overallFields().length) R.push(['Overall scouting score', t => agg(t, '__overall'), v => mfmt(v, '__overall'), 1]);
     fieldsOn().forEach(f => R.push([f.label, t => agg(t, f.p), v => mfmt(v, f.p), f.sec === 'timers' ? 0 : 1]));
+    if (S.hasFS && on('fs')) fsFields.forEach(([label, key, format, dir]) =>
+      R.push(['FieldScout · ' + label, t => fsRow(t)?.[key], format, dir]));
     if (SCOUTS.some(on)) R.push(['Matches scouted', t => entsOn(t).length, v => v, 0]);
     const body = R.map(([lab, fn, f, dir]) => {
       const vals = ts.map(fn), nums = vals.filter(v => v != null && isFinite(v));
@@ -860,8 +888,11 @@
     const t = S.t[n] || { n, ents:[] }, us = String(curTeam());
     const sec = (title, src, body) => `<section class="sp-sec ${src && !on(src) ? 'off' : ''}"><h3>${title}${src && !on(src) ? '<span class="sp-off">turned off, not counted</span>' : ''}</h3>${body}</section>`;
     const kv = pairs => `<div class="sp-kv">${pairs.filter(x => x[1] != null && x[1] !== '').map(([k, v]) => `<span>${esc(k)}</span><b>${v}</b>`).join('')}</div>`;
+    const summary = fsRow(t);
+    const fsBlock = summary ? sec('FieldScout', 'fs', kv(fsFields.map(([label, key, format]) => [label, format(summary[key])])) +
+      `<div class="sc-legend">${esc(window.fieldScout.status())}</div>`) : '';
     // rating breakdown
-    const parts = Object.keys(COMP).filter(k => t.parts && t.parts[k] != null), name = k => ({ tba:'OPR (TBA)', sb:'EPA (Statbotics)', ours:'Our scouts', shared:'Other teams\u2019 scouts', tps:'Other apps' }[k]);
+    const parts = Object.keys(COMP).filter(k => t.parts && t.parts[k] != null), name = k => ({ fs:'Projected EPA (FieldScout)', tba:'OPR (TBA)', sb:'EPA (Statbotics)', ours:'Our scouts', shared:'Other teams\u2019 scouts', tps:'Other apps' }[k]);
     const bar = z => `<span class="sp-z"><i style="left:${50 + Math.max(-48, Math.min(48, z * 16))}%"></i></span>`;
     const rating = sec('Combined rating', null, t.pow == null ? '<div class="sc-empty">No rating: none of the sources that are on know this team yet.</div>' :
       `<div class="sp-big">${fmt(t.pow)}<small>${S.pts ? 'points' : esc(unit())}${t.pz != null ? ` &middot; ${t.pz >= 0 ? '+' : ''}${t.pz.toFixed(2)} vs event average` : ''}</small></div>` +
@@ -924,7 +955,7 @@
     const photo = `<div class="sp-photo">${ph.loading ? '<span class="sc-mute">Loading robot photo...</span>' : ph.url ? `<a href="${esc(ph.view)}" target="_blank" rel="noopener" title="Open the full photo"><img src="${esc(ph.url)}" alt="Team ${n} robot" referrerpolicy="no-referrer" onerror="this.closest('.sp-photo').innerHTML='<span class=&quot;sc-mute&quot;>Robot photo could not load.</span>'"></a><span class="sp-cap">${ph.yr} robot &middot; from The Blue Alliance</span>` : '<span class="sc-mute">No robot photo on The Blue Alliance yet.</span>'}</div>`;
     el.innerHTML = `<div class="sp-head">${ph.av ? `<img class="sp-av" src="${ph.av}" alt="">` : ''}<div><b class="sp-num">${n}</b><span class="sp-name">${esc(t.nick || nickOf(n) || '')}</span>${t.city ? `<span class="sc-mute sc-small">${esc(t.city)}</span>` : ''}</div>
         <button type="button" class="sp-x" data-act="close" aria-label="Close">&times;</button></div>
-      <div class="sp-body">${photo}${rating}${scoutBlock}${entSec}${sbSec}${tbaSec}${matches}</div>`;
+      <div class="sp-body">${photo}${fsBlock}${rating}${scoutBlock}${entSec}${sbSec}${tbaSec}${matches}</div>`;
     if (same) el.querySelector('.sp-body').scrollTop = prevScroll;
   }
   function openPanel(n) { S.panel = n && S.panel !== n ? n : (n ? n : null); rPanel(); view.querySelectorAll('#scTable tr.sel').forEach(r => r.classList.remove('sel')); if (S.panel) { const r = view.querySelector(`#scTable tr[data-team="${S.panel}"]`); if (r) r.classList.add('sel'); } }
@@ -1005,9 +1036,13 @@
     $('scTitle').textContent = `Data | Team ${curTeam()}`;
     if (!S.loaded || S.ctx !== ctxKey()) load(); else render();
   }
+  window.scoutFieldChanged = () => {
+    compute();
+    if (scoutOpen || S.loaded) render();
+  };
   window.scoutSet = setOpen;
   window.scoutReload = () => load();
-  window.scoutInvalidate = () => { S.loaded = false; S.ctx = ''; if (scoutOpen) load(); };
+  window.scoutInvalidate = () => { window.fieldScout?.refresh(); S.loaded = false; S.ctx = ''; if (scoutOpen) load(); };
   window.scoutRender = () => { if (scoutOpen && S.loaded) render(); };
   setInterval(() => {
     if (!scoutOpen || S.loading || document.hidden) return;

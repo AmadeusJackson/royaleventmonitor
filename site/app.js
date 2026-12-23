@@ -1020,6 +1020,7 @@ function setIdle(i) { $('nextCard').style.setProperty('--qp', 0); window.chkSync
   $('ourAway').classList.remove('hot', 'warn'); $('lamps').innerHTML = '';
   $('ourQueue').textContent = ''; $('ourQueue').classList.remove('warn'); inMatchNow = true;
   const banner = $('banner'); banner.className = 'banner none'; banner.innerHTML = '<span class="bn"></span>'; banner.firstChild.textContent = i.banner;
+  $('fsPit').hidden = true;
   $('teams').innerHTML = `<div class="sub">${i.teams || 'No match to preview right now.'}</div>`;
   $('teamsHead').hidden = true; $('teamsCard').classList.remove('red', 'blue');
   document.title = 'Royal Event Monitor';
@@ -1217,6 +1218,7 @@ function render() {
     }).join('') + '</div></div>';
   const ourSide = me.color, oppSide = ourSide === 'red' ? 'blue' : 'red';
   $('teams').innerHTML = col(ourSide, 'Alliance') + col(oppSide, 'Opponents');
+  window.fieldScout?.paintPit();
   { const th = $('teamsHead'); th.hidden = false; th.className = 'thead ' + ourSide;
     th.innerHTML = `<b>${label(next).toUpperCase()}</b><span>Team ${curTeam()}'s next match &middot; ${clock(when(next))}</span>` +
       `<em class="fx">Up Next</em><strong class="fx">${esc(firstLabel(next))}</strong><i class="fx">${clock(when(next))}</i>`;

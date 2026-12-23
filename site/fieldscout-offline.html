@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FieldScout offline | Royal Event Monitor</title>
+<style>
+  body { margin:4vw auto; padding:0 4vw; max-width:960px; font:16px/1.5 system-ui; background:#101522; color:#f5f7ff }
+  h1 { margin-bottom:0; font-size:1.5rem }
+  p { color:#ffcc75 }
+  button { font:inherit; border:0; padding:.5rem 1rem; border-radius:.4rem; cursor:pointer }
+  div { overflow:auto }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums }
+  th,td { text-align:right; padding:.7rem; border-bottom:1px solid #39435a }
+  th:first-child,td:first-child { text-align:left; font-weight:bold }
+  th { color:#b9cfff }
+</style>
+<h1>FieldScout · Offline</h1>
+<p role="status">Checking for saved scouting data…</p>
+<button onclick="location.reload()">Retry dashboard</button>
+<button id="forget" hidden>Clear saved data</button>
+<div><table hidden>
+  <caption>Saved team averages · Read only</caption>
+  <thead><tr><th>Team</th><th>Matches</th><th>Projected EPA</th><th>Auto</th><th>Teleop</th><th>Endgame</th><th>Defense</th><th>Breakdowns</th></tr></thead>
+  <tbody></tbody>
+</table></div>
+<script src="/fieldscout-cache.js"></script>
+<script>
+const table = document.querySelector('table'), forget = document.getElementById('forget');
+const note = document.querySelector('p');
+let expiry;
+async function show() {
+  clearTimeout(expiry);
+  table.hidden = forget.hidden = true;
+  const body = table.tBodies[0];
+  body.replaceChildren();
+  note.textContent = 'No saved summary for this session and event. Use FieldScout on the lead computer.';
+  const record = await window.fsCache?.load().catch(() => null);
+  if (!record) return;
+  const {event, teams, updatedAt} = record.snapshot;
+  note.textContent = event + ' · Last changed ' + new Date(updatedAt).toLocaleString() + ' · New scans may be missing.';
+  for (const t of teams.sort((a,b) => a.teamNumber - b.teamNumber)) {
+    const row = body.insertRow();
+    const stats = [t.projectedEPA,t.averageAuto,t.averageTeleop,t.averageEndgame,t.averageDefense];
+    for (const value of [t.teamNumber,t.matches,...stats.map(n => Number(n).toFixed(1)),Math.round(t.breakdownRate*100)+'%'])
+      row.insertCell().textContent = value;
+  }
+  table.hidden = forget.hidden = false;
+  expiry = setTimeout(show, Math.max(1,record.saved + fsCache.lifetime - Date.now()));
+}
+forget.onclick = () => { fsCache.clear(); show(); };
+window.addEventListener('storage', show);
+window.addEventListener('online', () => location.reload());
+window.addEventListener('pageshow', show);
+</script>
+</html>

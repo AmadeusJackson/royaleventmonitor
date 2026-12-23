@@ -11,3 +11,4 @@ Thanks for helping out. The easiest ways to contribute:
 - The site has no build step. Edit the files in `site/` directly and test with `npx wrangler pages dev site --d1 DB`.
 - Run `node --check` on any JavaScript file you change.
 - Never include real team data, tokens, keys or account IDs in code, issues or screenshots.
+`

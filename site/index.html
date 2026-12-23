@@ -132,6 +132,7 @@
     <div class="card" id="teamsCard">
       <div class="thead" id="teamsHead" hidden></div>
       <div class="label">Next match: teams</div>
+      <div id="fsPit" hidden></div>
       <div class="teams" id="teams"><div class="sub">--</div></div>
       <div class="tfoot" id="teamsFoot"></div>
     </div>
@@ -181,6 +182,14 @@
 </section>
 
 <section id="scoutView" hidden aria-label="Data">
+  <div id="fsSync" hidden>
+    <strong id="fsProgress" role="status"></strong>
+    <label>Sheet total <input id="fsTotal" type="number" min="0" step="1" placeholder="Optional" aria-describedby="fsHint"></label>
+    <span id="fsGap" role="status"></span>
+    <small id="fsHint">Enter valid team-match rows from FieldScout to estimate missing uploads on this screen.</small>
+    <label><input id="fsKeep" type="checkbox"> Save offline on this trusted device</label>
+    <small id="fsStorage" role="status"></small>
+  </div>
   <div class="sc-bar" id="scBar" aria-label="Data sources"></div>
   <div class="sc-wrap">
     <div class="sc-card sc-ours" id="scOurs"></div>
@@ -444,6 +453,17 @@
       <label>Nexus API key (optional)</label>
       <input id="fNexus" type="text" class="secret" data-lpignore="true" data-1p-ignore="true" data-form-type="other" spellcheck="false" autocapitalize="off" placeholder="Paste Nexus key" autocomplete="off">
       <details class="how"><summary>What is it for?</summary>Live queue status and official pit maps. Free at frc.nexus/api.</details>
+      <label for="fsEvent">FieldScout (optional)</label>
+      <div class="tpwbox">
+        <input id="fsEvent" placeholder="FieldScout event code" maxlength="48" autocapitalize="off" spellcheck="false" autocomplete="off">
+        <div id="fsStatus" role="status"></div>
+        <div id="fsControls" hidden>
+          <input id="fsKey" type="password" aria-label="FieldScout read-only key" autocomplete="off" data-lpignore="true" data-1p-ignore="true" placeholder="Event read-only key">
+          <button type="button" id="fsConnect">Connect</button>
+        </div>
+        <button type="button" id="fsDisconnect" hidden>Disconnect FieldScout</button>
+      </div>
+      <details class="how"><summary>How do I connect FieldScout?</summary>Sync the event in FieldScout, then generate a read-only key in Settings → Integrations. Use the same event code as the dashboard. Connect saves the key immediately on this server for your whole team. Never paste a publisher credential. Team summaries refresh every minute.</details>
       <label>Purple Warehouse (your team's scouting)</label>
       <div class="tpwbox">
         <div id="tpwStat" style="font-size:13px;line-height:1.4;opacity:.8;margin:2px 0 6px">Checking...</div>
@@ -525,5 +545,7 @@
 <script src="extras.js?v=BUILD"></script>
 <script src="admin.js?v=BUILD"></script>
 <script src="onboarding.js?v=BUILD"></script>
+<script src="fieldscout-cache.js?v=BUILD"></script>
+<script src="fieldscout.js?v=BUILD"></script>
 </body>
 </html>
